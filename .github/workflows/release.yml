@@ -1,0 +1,34 @@
+name: Publish KSK Chat
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build installable plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_TYPE" == tag ]]
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version="${GITHUB_REF_NAME#v}"
+          file=ksk-chat/ksk-chat.php
+          grep -Fxq " * Version: $version" "$file"
+          grep -Fxq "define('KSKCHAT_VER', '$version');" "$file"
+          sed -i "s|^ \* Update URI: .*| * Update URI: https://github.com/$GITHUB_REPOSITORY|" "$file"
+          zip -qr "ksk-chat-$version.zip" ksk-chat
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          asset="ksk-chat-${GITHUB_REF_NAME#v}.zip"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$asset" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$asset" --verify-tag --generate-notes
+          fi
