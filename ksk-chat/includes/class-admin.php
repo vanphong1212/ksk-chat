@@ -20,7 +20,7 @@ final class KSKChat_Admin {
     }
 
     public static function menu(): void {
-        $h = add_menu_page('KSK Chat', 'KSK Chat', self::cap(), 'ksk-chat', [__CLASS__, 'inbox'], 'dashicons-format-chat', 56);
+        $h = add_menu_page('KSK Chat', 'KSK Chat', self::cap(), 'ksk-chat', [__CLASS__, 'inbox'], KSKCHAT_URL . 'assets/icon-20.png', 56);
         add_submenu_page('ksk-chat', 'Hộp thư', 'Hộp thư', self::cap(), 'ksk-chat', [__CLASS__, 'inbox']);
         $settings = add_submenu_page('ksk-chat', 'Cài đặt KSK Chat', 'Cài đặt', 'manage_options', 'ksk-chat-settings', [__CLASS__, 'settings']);
         add_action('admin_enqueue_scripts', static function ($page) use ($h, $settings) {

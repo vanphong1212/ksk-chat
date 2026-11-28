@@ -27,6 +27,7 @@ add_filter('update_plugins_github.com', static function ($update, $data, $file) 
     foreach ($release['assets'] ?? [] as $item) {
         if (($item['name'] ?? '') === $asset && ($item['state'] ?? '') === 'uploaded') {
             return ['slug' => 'ksk-chat', 'version' => $parts[1],
+                'icons' => ['1x' => KSKCHAT_URL . 'assets/icon-128.png', '2x' => KSKCHAT_URL . 'assets/icon-256.png'],
                 'url' => "https://github.com/$repo/releases/tag/$tag",
                 'package' => "https://github.com/$repo/releases/download/$tag/$asset"];
         }
