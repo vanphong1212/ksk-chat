@@ -53,7 +53,7 @@ final class KSKChat_Telegram_Config {
 
     public static function save(array $input) {
         if (!self::available()) {
-            return new WP_Error('kskchat_encryption', 'Cần PHP OpenSSL và khóa mã hóa hợp lệ trong wp-config.php.');
+            return new WP_Error('kskchat_encryption', 'PHP OpenSSL and a valid encryption key in wp-config.php are required.');
         }
         $config = self::load();
         foreach (['token', 'chat', 'secret', 'admins'] as $field) {
@@ -63,33 +63,33 @@ final class KSKChat_Telegram_Config {
             }
         }
         if (!preg_match('/^[0-9]+:[A-Za-z0-9_-]+$/D', $config['token'] ?? '')) {
-            return new WP_Error('kskchat_tg_token', 'Nhập Bot Token hợp lệ từ BotFather.');
+            return new WP_Error('kskchat_tg_token', 'Enter a valid bot token from BotFather.');
         }
         if (!preg_match('/^-100[0-9]+$/D', $config['chat'] ?? '')) {
-            return new WP_Error('kskchat_tg_chat', 'Nhập ID supergroup Telegram bắt đầu bằng -100.');
+            return new WP_Error('kskchat_tg_chat', 'Enter a Telegram supergroup ID starting with -100.');
         }
         $admins = preg_split('/[\s,]+/', $config['admins'] ?? '', -1, PREG_SPLIT_NO_EMPTY);
         if (!$admins || array_filter($admins, static fn($id) => !preg_match('/^[1-9][0-9]*$/D', $id))) {
-            return new WP_Error('kskchat_tg_admins', 'Nhập ít nhất một ID người dùng Telegram hợp lệ.');
+            return new WP_Error('kskchat_tg_admins', 'Enter at least one valid Telegram user ID.');
         }
         $config['admins'] = implode(',', array_unique($admins));
         try {
             $config['secret'] = ($config['secret'] ?? '') ?: bin2hex(random_bytes(32));
             if (!preg_match('/^[A-Za-z0-9_-]{24,256}$/D', $config['secret'])) {
-                return new WP_Error('kskchat_tg_secret', 'Mã bí mật webhook cần 24–256 ký tự gồm chữ, số, dấu gạch ngang hoặc gạch dưới.');
+                return new WP_Error('kskchat_tg_secret', 'Use 24–256 letters, digits, hyphens, or underscores for the webhook secret.');
             }
             $iv = random_bytes(12);
             $encrypted = openssl_encrypt(wp_json_encode($config), self::CIPHER, self::key(), OPENSSL_RAW_DATA,
                 $iv, $tag, self::CONTEXT, 16);
             if ($encrypted === false) {
-                return new WP_Error('kskchat_encryption', 'Không thể mã hóa cấu hình Telegram.');
+                return new WP_Error('kskchat_encryption', 'Could not encrypt Telegram credentials.');
             }
             $stored = 'v1:' . base64_encode($iv . $tag . $encrypted);
             if (!update_option(self::OPTION, $stored, false)) {
-                return new WP_Error('kskchat_tg_save', 'Không thể lưu cấu hình Telegram.');
+                return new WP_Error('kskchat_tg_save', 'Could not save Telegram credentials.');
             }
         } catch (Throwable $error) {
-            return new WP_Error('kskchat_encryption', 'Không thể mã hóa cấu hình Telegram.');
+            return new WP_Error('kskchat_encryption', 'Could not encrypt Telegram credentials.');
         }
         return true;
     }

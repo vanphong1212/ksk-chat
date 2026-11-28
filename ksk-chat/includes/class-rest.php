@@ -367,7 +367,7 @@ final class KSKChat_Rest {
         if ($code !== '') { // CHỈ mã đã có trong WooCommerce, còn hiệu lực — không tạo mã từ chat
             $ok = self::valid_coupon($code);
             if (!$ok) {
-                return new WP_Error('kskchat_coupon', 'Mã giảm giá không tồn tại hoặc đã hết hạn.', ['status' => 400]);
+                return new WP_Error('kskchat_coupon', 'Coupon does not exist or has expired.', ['status' => 400]);
             }
             $meta['coupon'] = $ok;
         }
@@ -377,7 +377,7 @@ final class KSKChat_Rest {
         $alias = KSKChat_Settings::get('agent_alias');
         $id = KSKChat_Store::add_msg($cid, 'agent', $text, $meta, $alias);
         if (!$id) {
-            return new WP_Error('kskchat_save', 'Không lưu được tin nhắn. Vui lòng thử lại.', ['status' => 503]);
+            return new WP_Error('kskchat_save', 'Could not save the message. Please try again.', ['status' => 503]);
         }
         if ($c['status'] === 'closed') {
             KSKChat_Store::update_conv($cid, ['status' => 'open', 'closed_at' => null]);

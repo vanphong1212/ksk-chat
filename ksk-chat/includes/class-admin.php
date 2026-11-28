@@ -21,8 +21,8 @@ final class KSKChat_Admin {
 
     public static function menu(): void {
         $h = add_menu_page('KSK Chat', 'KSK Chat', self::cap(), 'ksk-chat', [__CLASS__, 'inbox'], KSKCHAT_URL . 'assets/icon-20.png', 56);
-        add_submenu_page('ksk-chat', 'Hộp thư', 'Hộp thư', self::cap(), 'ksk-chat', [__CLASS__, 'inbox']);
-        $settings = add_submenu_page('ksk-chat', 'Cài đặt KSK Chat', 'Cài đặt', 'manage_options', 'ksk-chat-settings', [__CLASS__, 'settings']);
+        add_submenu_page('ksk-chat', 'Inbox', 'Inbox', self::cap(), 'ksk-chat', [__CLASS__, 'inbox']);
+        $settings = add_submenu_page('ksk-chat', 'KSK Chat settings', 'Settings', 'manage_options', 'ksk-chat-settings', [__CLASS__, 'settings']);
         add_action('admin_enqueue_scripts', static function ($page) use ($h, $settings) {
             if ($page === $h) {
                 wp_enqueue_style('kskchat-admin', KSKCHAT_URL . 'assets/admin.css', [], KSKCHAT_VER);
@@ -46,7 +46,7 @@ final class KSKChat_Admin {
     }
 
     public static function inbox(): void {
-        echo '<div class="wrap kskca-wrap"><h1>Hộp thư KSK Chat</h1><div id="kskca-app">Đang tải…</div></div>';
+        echo '<div class="wrap kskca-wrap"><h1>KSK Chat inbox</h1><div id="kskca-app">Loading…</div></div>';
     }
 
     /** Số tin chưa đọc trên thanh admin (chỉ đọc DB lúc tải trang admin, không poll). */
@@ -74,21 +74,21 @@ final class KSKChat_Admin {
     private static function quick_fields(string $index, array $quick): void {
         ?>
         <details class="ksks-quick-item">
-            <summary><span data-quick-title><?php echo esc_html($quick['q'] ?? 'Câu hỏi mới'); ?></span></summary>
+            <summary><span data-quick-title><?php echo esc_html($quick['q'] ?? 'New question'); ?></span></summary>
             <div class="ksks-quick-fields">
-                <label class="ksks-field">Câu hỏi
+                <label class="ksks-field">Question
                     <input type="text" name="quick_items[<?php echo esc_attr($index); ?>][q]" data-quick-field="q" value="<?php echo esc_attr($quick['q'] ?? ''); ?>" required>
                 </label>
-                <label class="ksks-field">Câu trả lời
+                <label class="ksks-field">Answer
                     <textarea name="quick_items[<?php echo esc_attr($index); ?>][a]" data-quick-field="a" rows="3" required><?php echo esc_textarea($quick['a'] ?? ''); ?></textarea>
                 </label>
-                <label class="ksks-field">Đường dẫn chính sách <small>(không bắt buộc)</small>
+                <label class="ksks-field">Policy link <small>(optional)</small>
                     <input type="text" name="quick_items[<?php echo esc_attr($index); ?>][src]" data-quick-field="src" placeholder="/shipping-delivery/" value="<?php echo esc_attr($quick['src'] ?? ''); ?>">
                 </label>
                 <div class="ksks-quick-tools" hidden>
-                    <button type="button" class="ksks-button" data-quick-action="up">Lên trên</button>
-                    <button type="button" class="ksks-button" data-quick-action="down">Xuống dưới</button>
-                    <button type="button" class="ksks-button ksks-remove" data-quick-action="remove">Xóa câu hỏi</button>
+                    <button type="button" class="ksks-button" data-quick-action="up">Move up</button>
+                    <button type="button" class="ksks-button" data-quick-action="down">Move down</button>
+                    <button type="button" class="ksks-button ksks-remove" data-quick-action="remove">Remove question</button>
                 </div>
             </div>
         </details>
@@ -115,20 +115,20 @@ final class KSKChat_Admin {
 
     public static function save(): void {
         if (!current_user_can('manage_options') || !check_admin_referer('kskchat_save')) {
-            wp_die('Không có quyền.');
+            wp_die('Permission denied.');
         }
         $p = wp_unslash($_POST);
         $saved = KSKChat_Settings::all();
         $mode = $p['mode'] ?? '';
         if (!in_array($mode, ['off', 'hidden', 'on'], true)) {
-            self::settings_response('Chọn một chế độ hiển thị widget.', 'mode');
+            self::settings_response('Choose a widget visibility option.', 'mode');
         }
         $timezone = sanitize_text_field($p['timezone'] ?? '');
         if (!in_array($timezone, timezone_identifiers_list(DateTimeZone::ALL_WITH_BC), true) && $timezone !== 'UTC') {
-            self::settings_response('Chọn một múi giờ hợp lệ, ví dụ America/Chicago.', 'timezone');
+            self::settings_response('Choose a valid time zone, such as America/Chicago.', 'timezone');
         }
         $hours = [];
-        $day_names = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+        $day_names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
         foreach ($day_names as $day => $label) {
             $start = sanitize_text_field($p['hours'][$day][0] ?? '');
             $end = sanitize_text_field($p['hours'][$day][1] ?? '');
@@ -138,7 +138,7 @@ final class KSKChat_Admin {
             }
             $time = '/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/';
             if (!preg_match($time, $start) || !preg_match($time, $end) || $start >= $end) {
-                self::settings_response($label . ' cần giờ bắt đầu và kết thúc hợp lệ trong cùng ngày.', "hours[$day][0]");
+                self::settings_response($label . ' requires valid start and end times on the same day.', "hours[$day][0]");
             }
             $hours[$day] = [$start, $end];
         }
@@ -149,7 +149,7 @@ final class KSKChat_Admin {
             $quick_rows = json_decode($p['quick'], true);
         }
         if (!is_array($quick_rows)) {
-            self::settings_response('Danh sách câu hỏi nhanh không hợp lệ.', 'quick_editor');
+            self::settings_response('Invalid quick question list.', 'quick_editor');
         }
         $quick = [];
         foreach ($quick_rows as $id => $row) {
@@ -157,22 +157,22 @@ final class KSKChat_Admin {
             $a = sanitize_textarea_field($row['a'] ?? '');
             $source = sanitize_text_field($row['src'] ?? '');
             if ($q === '' || $a === '') {
-                self::settings_response('Điền cả câu hỏi và câu trả lời.', "quick_items[$id][" . ($q === '' ? 'q' : 'a') . ']');
+                self::settings_response('Enter both a question and an answer.', "quick_items[$id][" . ($q === '' ? 'q' : 'a') . ']');
             }
             if ($source !== '' && !preg_match('~^/(?!/)[^\\\\\s]*$~', $source)) {
-                self::settings_response('Đường dẫn nguồn phải bắt đầu bằng một dấu /, ví dụ /shipping-delivery/.', "quick_items[$id][src]");
+                self::settings_response('The source path must start with a single slash, such as /shipping-delivery/.', "quick_items[$id][src]");
             }
             $quick[] = ['q' => $q, 'a' => $a, 'src' => $source];
         }
         $email = sanitize_text_field($p['notify_email'] ?? '');
         if ($email !== '' && !is_email($email)) {
-            self::settings_response('Nhập địa chỉ email nhận thông báo hợp lệ.', 'notify_email');
+            self::settings_response('Enter a valid notification email address.', 'notify_email');
         }
         $numbers = [];
         foreach (['retention_anon_days' => 7, 'retention_known_days' => 30, 'notify_email_after_min' => 0] as $field => $min) {
             $value = filter_var($p[$field] ?? $saved[$field], FILTER_VALIDATE_INT, ['options' => ['min_range' => $min]]);
             if ($value === false) {
-                self::settings_response('Nhập số nguyên từ ' . $min . ' trở lên.', $field);
+                self::settings_response('Enter an integer of ' . $min . ' or higher.', $field);
             }
             $numbers[$field] = $value;
         }
@@ -198,12 +198,12 @@ final class KSKChat_Admin {
         ] + $numbers);
         $mode_changed = $mode !== $saved['mode'];
         $appearance_changed = $appearance !== $saved_appearance;
-        self::settings_response($mode_changed || $appearance_changed ? 'Đã lưu. Nếu dùng FlyingPress, hãy xóa cache trang.' : 'Đã lưu cài đặt.');
+        self::settings_response($mode_changed || $appearance_changed ? 'Settings saved. If you use page caching, clear the page cache.' : 'Settings saved.');
     }
 
     public static function save_telegram(): void {
         if (!current_user_can('manage_options') || !check_admin_referer('kskchat_save_telegram', '_kskchat_telegram_nonce')) {
-            wp_die('Không có quyền.');
+            wp_die('Permission denied.');
         }
         $input = wp_unslash($_POST['telegram'] ?? []);
         $result = KSKChat_Telegram_Config::save(is_array($input) ? $input : []);
@@ -211,24 +211,24 @@ final class KSKChat_Admin {
             delete_option(KSKChat_Telegram::LAST_ERROR);
         }
         self::telegram_response(is_wp_error($result) ? $result->get_error_message()
-            : 'Đã lưu cấu hình Telegram. Hãy đăng ký webhook để nhận phản hồi từ Telegram.', is_wp_error($result));
+            : 'Telegram settings saved. Register the webhook to receive replies.', is_wp_error($result));
     }
 
     public static function webhook(): void {
         if (!current_user_can('manage_options') || !check_admin_referer('kskchat_webhook')) {
-            wp_die('Không có quyền.');
+            wp_die('Permission denied.');
         }
         $message = KSKChat_Telegram::set_webhook();
-        self::telegram_response($message, $message !== 'Đã đăng ký webhook.');
+        self::telegram_response($message, $message !== 'Webhook registered.');
     }
 
     public static function test_telegram(): void {
         if (!current_user_can('manage_options') || !check_admin_referer('kskchat_test_telegram', '_kskchat_test_telegram_nonce')) {
-            wp_die('Không có quyền.');
+            wp_die('Permission denied.');
         }
         $result = KSKChat_Telegram::test_delivery();
         self::telegram_response(is_wp_error($result) ? $result->get_error_message()
-            : 'Telegram đã xác nhận tin kiểm tra. Mở Topic “KSK Chat · Kiểm tra gửi” trong nhóm đã cài đặt.', is_wp_error($result));
+            : 'Telegram confirmed delivery. Open the “KSK Chat · Delivery test” topic in your group.', is_wp_error($result));
     }
 
     private static function telegram_response(string $message, bool $error): void {
@@ -264,8 +264,8 @@ final class KSKChat_Admin {
                 break;
             }
         }
-        wp_mail($to, "[KSK Chat] Tin chưa đọc #$conv", "Khách: " . ($c['email'] ?: 'Guest') . "\nTin: " . mb_substr($last, 0, 500)
-            . "\n\nTrả lời: " . admin_url('admin.php?page=ksk-chat&conv=' . $conv));
+        wp_mail($to, "[KSK Chat] Unread message #$conv", "Visitor: " . ($c['email'] ?: 'Guest') . "\nTin: " . mb_substr($last, 0, 500)
+            . "\n\nReply: " . admin_url('admin.php?page=ksk-chat&conv=' . $conv));
         KSKChat_Store::update_conv($conv, ['notified_at' => KSKChat_Store::now()]);
     }
 }

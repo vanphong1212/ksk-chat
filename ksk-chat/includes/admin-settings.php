@@ -3,18 +3,18 @@ defined('ABSPATH') || exit;
 
 $panels = [
     'widget' => ['Widget', 'visibility'],
-    'appearance' => ['Giao diện', 'admin-appearance'],
-    'hours' => ['Giờ trực', 'clock'],
-    'quick' => ['Câu hỏi nhanh', 'format-chat'],
-    'data' => ['Dữ liệu & email', 'database'],
-    'integrations' => ['Tích hợp', 'admin-plugins'],
+    'appearance' => ['Appearance', 'admin-appearance'],
+    'hours' => ['Support hours', 'clock'],
+    'quick' => ['Quick questions', 'format-chat'],
+    'data' => ['Data & email', 'database'],
+    'integrations' => ['Integrations', 'admin-plugins'],
 ];
 $modes = [
-    'on' => ['Công khai', 'Mọi khách truy cập đều thấy nút chat.'],
-    'hidden' => ['Thử nghiệm', 'Hiển thị cho nhân viên có quyền hoặc người có liên kết thử.'],
-    'off' => ['Tắt', 'Ẩn nút chat trên website.'],
+    'on' => ['Public', 'All visitors can see the chat button.'],
+    'hidden' => ['Test mode', 'Only authorized staff and visitors with a test link can see the widget.'],
+    'off' => ['Off', 'Hide the chat button on your site.'],
 ];
-$days = [1 => 'Thứ hai', 2 => 'Thứ ba', 3 => 'Thứ tư', 4 => 'Thứ năm', 5 => 'Thứ sáu', 6 => 'Thứ bảy', 0 => 'Chủ nhật'];
+$days = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 0 => 'Sunday'];
 $online = KSKChat_Hours::is_online();
 $telegram = KSKChat_Telegram::enabled();
 $telegram_saved = get_option(KSKChat_Telegram_Config::OPTION, null) !== null;
@@ -29,15 +29,15 @@ $preview_url = add_query_arg('kskchat', $s['test_key'], home_url('/'));
     <header class="ksks-hero">
         <div class="ksks-hero-copy">
             <span class="ksks-brand"><span class="dashicons dashicons-format-chat" aria-hidden="true"></span> KSK Chat</span>
-            <h1>Cài đặt chat</h1>
+            <h1>Chat settings</h1>
         </div>
-        <a class="ksks-button ksks-hero-link" href="<?php echo esc_url(admin_url('admin.php?page=ksk-chat')); ?>">Mở hộp thư <span aria-hidden="true">↗</span></a>
+        <a class="ksks-button ksks-hero-link" href="<?php echo esc_url(admin_url('admin.php?page=ksk-chat')); ?>">Open inbox <span aria-hidden="true">↗</span></a>
     </header>
     <?php if ($msg) : ?>
         <p class="ksks-alert <?php echo $error ? 'is-error' : 'is-success'; ?>" role="status"><?php echo esc_html($msg); ?></p>
     <?php endif; ?>
     <div class="ksks-layout">
-        <nav class="ksks-nav" aria-label="Nhóm cài đặt">
+        <nav class="ksks-nav" aria-label="Settings sections">
             <?php foreach ($panels as $key => [$label, $icon]) : ?>
                 <a href="#ksks-<?php echo esc_attr($key); ?>" data-panel="<?php echo esc_attr($key); ?>">
                     <span class="dashicons dashicons-<?php echo esc_attr($icon); ?>" aria-hidden="true"></span>
@@ -52,12 +52,12 @@ $preview_url = add_query_arg('kskchat', $s['test_key'], home_url('/'));
                 <div class="ksks-alert" id="ksks-error" role="alert" tabindex="-1" hidden></div>
                 <section class="ksks-panel" id="ksks-widget">
                     <div class="ksks-section-title">
-                        <div><h2>Widget</h2><p>Chọn ai thấy nút chat và nội dung chào khách.</p></div>
-                        <span class="ksks-chip" id="ksks-mode-saved" data-mode="<?php echo esc_attr($mode); ?>">Đang áp dụng · <?php echo esc_html($mode_label); ?></span>
+                        <div><h2>Widget</h2><p>Choose who sees the chat button and how visitors are greeted.</p></div>
+                        <span class="ksks-chip" id="ksks-mode-saved" data-mode="<?php echo esc_attr($mode); ?>">Current · <?php echo esc_html($mode_label); ?></span>
                     </div>
                     <div class="ksks-card">
                         <fieldset class="ksks-fieldset">
-                            <legend>Chế độ hiển thị</legend>
+                            <legend>Widget visibility</legend>
                             <div class="ksks-modes">
                                 <?php foreach ($modes as $key => [$label, $description]) : ?>
                                     <label class="ksks-mode">
@@ -68,22 +68,22 @@ $preview_url = add_query_arg('kskchat', $s['test_key'], home_url('/'));
                             </div>
                         </fieldset>
                         <div class="ksks-mode-footer">
-                            <p>Với FlyingPress, xóa cache trang sau khi đổi chế độ.</p>
-                            <a id="ksks-test-link" href="<?php echo esc_url($preview_url); ?>" target="_blank" rel="noopener" <?php echo $mode === 'off' ? 'hidden' : ''; ?>>Mở widget trên website <span aria-hidden="true">↗</span></a>
+                            <p>If you use page caching, clear the page cache after changing visibility.</p>
+                            <a id="ksks-test-link" href="<?php echo esc_url($preview_url); ?>" target="_blank" rel="noopener" <?php echo $mode === 'off' ? 'hidden' : ''; ?>>Open widget on site <span aria-hidden="true">↗</span></a>
                         </div>
                     </div>
                     <div class="ksks-card ksks-preview-layout">
                         <div class="ksks-stack">
-                            <h3>Nội dung chào khách</h3>
-                            <label class="ksks-field">Tên hỗ trợ
+                            <h3>Welcome message</h3>
+                            <label class="ksks-field">Support name
                                 <input id="ksks-alias" name="agent_alias" type="text" value="<?php echo esc_attr($s['agent_alias']); ?>">
                             </label>
-                            <label class="ksks-field">Lời chào
+                            <label class="ksks-field">Greeting
                                 <textarea id="ksks-greeting" name="greeting" rows="3"><?php echo esc_textarea($s['greeting']); ?></textarea>
                             </label>
                         </div>
                         <div class="ksks-preview">
-                            <span>Xem trước</span>
+                            <span>Preview</span>
                             <div class="ksks-chat-demo">
                                 <div class="ksks-chat-head"><span id="ksks-preview-avatar" aria-hidden="true">K</span><strong id="ksks-preview-alias"><?php echo esc_html($s['agent_alias']); ?></strong></div>
                                 <div class="ksks-chat-body"><p id="ksks-preview-greeting"><?php echo esc_html($s['greeting']); ?></p></div>
@@ -91,19 +91,19 @@ $preview_url = add_query_arg('kskchat', $s['test_key'], home_url('/'));
                         </div>
                     </div>
                     <details class="ksks-card ksks-advanced">
-                        <summary>Trang hiển thị và tốc độ tải</summary>
+                        <summary>Page visibility and loading</summary>
                         <div class="ksks-twocol">
-                            <label class="ksks-field">Ẩn widget tại
+                            <label class="ksks-field">Hide widget on
                                 <textarea name="exclude_paths" rows="3"><?php echo esc_textarea(implode("
 ", $s['exclude_paths'])); ?></textarea>
                             </label>
-                            <label class="ksks-field">Chỉ tải khi bấm tại
+                            <label class="ksks-field">Load only on click on
                                 <textarea name="static_only_paths" rows="3"><?php echo esc_textarea(implode("
 ", $s['static_only_paths'])); ?></textarea>
                             </label>
                         </div>
-                        <p class="ksks-hint">Nhập mỗi tiền tố đường dẫn trên một dòng, ví dụ /checkout. Plugin luôn ẩn chat ở các trang thanh toán, giỏ hàng và tài khoản WooCommerce.</p>
-                        <label class="ksks-toggle"><input type="checkbox" name="preload_idle" value="1" <?php checked($s['preload_idle']); ?>><span>Tải trước khi trình duyệt rảnh<small>Bắt đầu sau khi trang tải xong ít nhất 5 giây.</small></span></label>
+                        <p class="ksks-hint">Enter one path prefix per line, such as /checkout. Chat is always hidden on WooCommerce checkout, cart, and account pages.</p>
+                        <label class="ksks-toggle"><input type="checkbox" name="preload_idle" value="1" <?php checked($s['preload_idle']); ?>><span>Preload when the browser is idle<small>Starts at least five seconds after the page loads.</small></span></label>
                     </details>
                 </section>
 
@@ -111,36 +111,36 @@ $preview_url = add_query_arg('kskchat', $s['test_key'], home_url('/'));
 
                 <section class="ksks-panel" id="ksks-hours">
                     <div class="ksks-section-title">
-                        <div><h2>Giờ trực</h2><p>Ngoài lịch này, khách mới sẽ thấy form để lại lời nhắn.</p></div>
-                        <span class="ksks-chip <?php echo $online ? 'is-online' : ''; ?>" id="ksks-hours-saved"><?php echo $online ? 'Đang trong giờ trực' : 'Ngoài giờ trực'; ?></span>
+                        <div><h2>Support hours</h2><p>Outside these hours, new visitors can leave a message.</p></div>
+                        <span class="ksks-chip <?php echo $online ? 'is-online' : ''; ?>" id="ksks-hours-saved"><?php echo $online ? 'Within support hours' : 'Outside support hours'; ?></span>
                     </div>
                     <div class="ksks-card ksks-stack">
-                        <label class="ksks-toggle"><input type="checkbox" name="force_offline" value="1" <?php checked($s['force_offline']); ?>><span>Tạm ngừng chat trực tiếp<small>Hiện form để lại lời nhắn cho khách mới ngay cả trong giờ trực.</small></span></label>
+                        <label class="ksks-toggle"><input type="checkbox" name="force_offline" value="1" <?php checked($s['force_offline']); ?>><span>Pause live chat<small>Let new visitors leave a message even during support hours.</small></span></label>
                         <div class="ksks-schedule-head">
-                            <label class="ksks-field">Múi giờ
+                            <label class="ksks-field">Time zone
                                 <input name="timezone" type="text" list="ksks-timezones" required value="<?php echo esc_attr($s['timezone']); ?>" autocomplete="off">
                             </label>
-                            <button class="ksks-button" id="ksks-hcm-timezone" type="button" hidden>GMT+7 · Hồ Chí Minh</button>
+                            <button class="ksks-button" id="ksks-hcm-timezone" type="button" hidden>GMT+7 · Ho Chi Minh City</button>
                             <datalist id="ksks-timezones">
                                 <?php foreach (timezone_identifiers_list(DateTimeZone::ALL_WITH_BC) as $timezone) : ?>
-                                    <option value="<?php echo esc_attr($timezone); ?>" <?php echo $timezone === 'Asia/Ho_Chi_Minh' ? 'label="GMT+7 · Hồ Chí Minh"' : ''; ?>></option>
+                                    <option value="<?php echo esc_attr($timezone); ?>" <?php echo $timezone === 'Asia/Ho_Chi_Minh' ? 'label="GMT+7 · Ho Chi Minh City"' : ''; ?>></option>
                                 <?php endforeach; ?>
                             </datalist>
-                            <button class="ksks-button" id="ksks-copy-hours" type="button" hidden>Dùng giờ thứ hai cho các ngày trong tuần</button>
+                            <button class="ksks-button" id="ksks-copy-hours" type="button" hidden>Copy Monday’s hours to weekdays</button>
                         </div>
                         <fieldset class="ksks-fieldset">
-                            <legend>Lịch theo ngày</legend>
-                            <p class="ksks-hint">Để trống cả hai mốc nếu nghỉ. Ca trực bắt đầu và kết thúc trong cùng ngày.</p>
+                            <legend>Weekly schedule</legend>
+                            <p class="ksks-hint">Leave both times blank for days off. Each shift must start and end on the same day.</p>
                             <div class="ksks-hours-list">
                                 <?php foreach ($days as $i => $day) : $slot = $s['hours'][$i] ?? ['', '']; ?>
                                     <div class="ksks-day" data-day="<?php echo (int) $i; ?>">
                                         <label class="ksks-day-label"><input type="checkbox" data-day-toggle <?php checked(!empty($slot[0]) && !empty($slot[1])); ?> hidden> <span><?php echo esc_html($day); ?></span></label>
                                         <div class="ksks-times">
-                                            <input type="time" aria-label="<?php echo esc_attr($day . ' bắt đầu'); ?>" name="hours[<?php echo (int) $i; ?>][0]" value="<?php echo esc_attr($slot[0] ?? ''); ?>">
+                                            <input type="time" aria-label="<?php echo esc_attr($day . ' start time'); ?>" name="hours[<?php echo (int) $i; ?>][0]" value="<?php echo esc_attr($slot[0] ?? ''); ?>">
                                             <span aria-hidden="true">–</span>
-                                            <input type="time" aria-label="<?php echo esc_attr($day . ' kết thúc'); ?>" name="hours[<?php echo (int) $i; ?>][1]" value="<?php echo esc_attr($slot[1] ?? ''); ?>">
+                                            <input type="time" aria-label="<?php echo esc_attr($day . ' end time'); ?>" name="hours[<?php echo (int) $i; ?>][1]" value="<?php echo esc_attr($slot[1] ?? ''); ?>">
                                         </div>
-                                        <span class="ksks-day-off" hidden>Nghỉ</span>
+                                        <span class="ksks-day-off" hidden>Closed</span>
                                     </div>
                                 <?php endforeach; ?>
                             </div>
@@ -149,7 +149,7 @@ $preview_url = add_query_arg('kskchat', $s['test_key'], home_url('/'));
                 </section>
 
                 <section class="ksks-panel" id="ksks-quick">
-                    <div class="ksks-section-title"><div><h2>Câu hỏi nhanh</h2><p>Chỉnh câu hỏi và câu trả lời tự động theo thứ tự hiển thị trong widget.</p></div></div>
+                    <div class="ksks-section-title"><div><h2>Quick questions</h2><p>Edit questions and automatic replies in the order visitors see them.</p></div></div>
                     <div class="ksks-card ksks-stack">
                         <input type="hidden" name="quick_editor" value="1">
                         <div class="ksks-quick-list" id="ksks-quick-list">
@@ -157,11 +157,11 @@ $preview_url = add_query_arg('kskchat', $s['test_key'], home_url('/'));
                                 <?php self::quick_fields((string) $i, $quick); ?>
                             <?php endforeach; ?>
                         </div>
-                        <p class="ksks-hint" id="ksks-quick-empty" <?php echo $s['quick'] ? 'hidden' : ''; ?>>Widget sẽ ẩn mục Câu hỏi nhanh khi danh sách trống.</p>
+                        <p class="ksks-hint" id="ksks-quick-empty" <?php echo $s['quick'] ? 'hidden' : ''; ?>>Quick questions are hidden when the list is empty.</p>
                         <div class="ksks-quick-create">
-                            <button type="button" class="ksks-button ksks-add" id="ksks-add-quick" hidden><span aria-hidden="true">+</span> Thêm câu hỏi</button>
+                            <button type="button" class="ksks-button ksks-add" id="ksks-add-quick" hidden><span aria-hidden="true">+</span> Add question</button>
                         </div>
-                        <label class="ksks-field ksks-date">Ngày đối chiếu chính sách
+                        <label class="ksks-field ksks-date">Policy review date
                             <input name="quick_verified" type="text" placeholder="YYYY-MM-DD" value="<?php echo esc_attr($s['quick_verified']); ?>">
                         </label>
                         <template id="ksks-quick-template"><?php self::quick_fields('', []); ?></template>
@@ -169,100 +169,100 @@ $preview_url = add_query_arg('kskchat', $s['test_key'], home_url('/'));
                 </section>
 
                 <section class="ksks-panel" id="ksks-data">
-                    <div class="ksks-section-title"><div><h2>Dữ liệu và email</h2><p>Đặt thời gian lưu hội thoại và email nhận thông báo nội bộ.</p></div></div>
+                    <div class="ksks-section-title"><div><h2>Data and email</h2><p>Set conversation retention periods and the address for staff notifications.</p></div></div>
                     <div class="ksks-card ksks-stack">
-                        <h3>Thông báo tin chưa đọc</h3>
+                        <h3>Unread message alerts</h3>
                         <div class="ksks-twocol">
-                            <label class="ksks-field">Email nhận thông báo
+                            <label class="ksks-field">Notification email
                                 <input name="notify_email" type="email" value="<?php echo esc_attr($s['notify_email']); ?>" autocomplete="email">
                             </label>
-                            <label class="ksks-field">Gửi sau bao nhiêu phút
+                            <label class="ksks-field">Delay in minutes
                                 <input name="notify_email_after_min" type="number" min="0" step="1" required value="<?php echo (int) $s['notify_email_after_min']; ?>">
-                                <small>Nhập 0 để tắt thông báo qua email.</small>
+                                <small>Enter 0 to turn off email alerts.</small>
                             </label>
                         </div>
                     </div>
                     <div class="ksks-card ksks-stack">
-                        <h3>Thời gian lưu hội thoại</h3>
+                        <h3>Conversation retention</h3>
                         <div class="ksks-twocol">
-                            <label class="ksks-field">Khách vãng lai (ngày)
+                            <label class="ksks-field">Anonymous visitors (days)
                                 <input name="retention_anon_days" type="number" min="7" step="1" required value="<?php echo (int) $s['retention_anon_days']; ?>">
                             </label>
-                            <label class="ksks-field">Khách có email hoặc đơn (ngày)
+                            <label class="ksks-field">Visitors with an email or order (days)
                                 <input name="retention_known_days" type="number" min="30" step="1" required value="<?php echo (int) $s['retention_known_days']; ?>">
                             </label>
                         </div>
                     </div>
                     <div class="ksks-card ksks-danger">
-                        <label class="ksks-toggle"><input type="checkbox" name="delete_on_uninstall" value="1" <?php checked($s['delete_on_uninstall']); ?>><span>Xóa dữ liệu khi gỡ plugin<small>Bật tùy chọn này sẽ xóa toàn bộ hội thoại khi gỡ KSK Chat khỏi WordPress.</small></span></label>
+                        <label class="ksks-toggle"><input type="checkbox" name="delete_on_uninstall" value="1" <?php checked($s['delete_on_uninstall']); ?>><span>Delete data on uninstall<small>Delete all conversations when KSK Chat is uninstalled from WordPress.</small></span></label>
                     </div>
                 </section>
             </form>
 
             <section class="ksks-panel" id="ksks-integrations">
-                <div class="ksks-section-title"><div><h2>Tích hợp</h2><p>Kết nối Telegram và kiểm tra tín hiệu cập nhật tin nhắn.</p></div></div>
+                <div class="ksks-section-title"><div><h2>Integrations</h2><p>Connect Telegram and check how message updates are delivered.</p></div></div>
                 <div class="ksks-card ksks-stack">
-                    <div class="ksks-card-title"><h3>Telegram</h3><span class="ksks-chip <?php echo $telegram ? 'is-online' : ''; ?>"><?php echo $telegram ? ($telegram_saved ? 'Đã lưu mã hóa' : 'Đọc từ wp-config.php') : ($telegram_saved ? 'Cần nhập lại cấu hình' : 'Chưa cấu hình'); ?></span></div>
-                    <p class="ksks-hint">Dùng bot riêng trong supergroup đã bật Topics. Cấp quyền quản lý chủ đề cho bot rồi đăng ký webhook sau khi lưu.</p>
+                    <div class="ksks-card-title"><h3>Telegram</h3><span class="ksks-chip <?php echo $telegram ? 'is-online' : ''; ?>"><?php echo $telegram ? ($telegram_saved ? 'Saved and encrypted' : 'Loaded from wp-config.php') : ($telegram_saved ? 'Re-enter credentials' : 'Not configured'); ?></span></div>
+                    <p class="ksks-hint">Use a dedicated bot in a supergroup with Topics enabled. Grant the bot Manage Topics permission, save the settings, then register the webhook.</p>
                     <?php if (!$telegram_secure) : ?>
-                        <p class="ksks-hint">Để lưu cấu hình, máy chủ cần PHP OpenSSL và <code>AUTH_KEY</code> hoặc <code>KSKCHAT_TG_ENCRYPTION_KEY</code> hợp lệ trong <code>wp-config.php</code>.</p>
+                        <p class="ksks-hint">Saving credentials requires PHP OpenSSL and a valid <code>AUTH_KEY</code> or <code>KSKCHAT_TG_ENCRYPTION_KEY</code> in <code>wp-config.php</code>.</p>
                     <?php elseif ($telegram_saved && !$telegram) : ?>
-                        <p class="ksks-hint">Không đọc được cấu hình đã lưu. Nhập lại Bot Token, ID nhóm và ID người trả lời.</p>
+                        <p class="ksks-hint">Could not read saved credentials. Enter the bot token, group ID, and allowed user IDs again.</p>
                     <?php endif; ?>
                     <form class="ksks-stack" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" autocomplete="off">
                         <?php wp_nonce_field('kskchat_save_telegram', '_kskchat_telegram_nonce'); ?>
                         <input type="hidden" name="action" value="kskchat_save_telegram">
                         <div class="ksks-twocol">
                             <label class="ksks-field">Bot Token
-                                <input type="password" name="telegram[token]" autocomplete="new-password" placeholder="<?php echo $telegram ? 'Để trống để giữ token hiện tại' : 'Token từ BotFather'; ?>" spellcheck="false">
+                                <input type="password" name="telegram[token]" autocomplete="new-password" placeholder="<?php echo $telegram ? 'Leave blank to keep the current token' : 'Token from BotFather'; ?>" spellcheck="false">
                             </label>
-                            <label class="ksks-field">ID nhóm Telegram
+                            <label class="ksks-field">Telegram group ID
                                 <input type="text" name="telegram[chat]" autocomplete="off" placeholder="-100…" spellcheck="false">
                             </label>
-                            <label class="ksks-field">ID người được phép trả lời
-                                <input type="text" name="telegram[admins]" autocomplete="off" placeholder="Ví dụ 123456789, 987654321" spellcheck="false">
-                                <small>Tách các ID người dùng bằng dấu phẩy.</small>
+                            <label class="ksks-field">User IDs allowed to reply
+                                <input type="text" name="telegram[admins]" autocomplete="off" placeholder="Example: 123456789, 987654321" spellcheck="false">
+                                <small>Separate user IDs with commas.</small>
                             </label>
-                            <label class="ksks-field">Mã bí mật webhook
-                                <input type="password" name="telegram[secret]" autocomplete="new-password" placeholder="<?php echo $telegram ? 'Để trống để giữ mã hiện tại' : 'Tự tạo nếu để trống'; ?>" spellcheck="false">
+                            <label class="ksks-field">Webhook secret
+                                <input type="password" name="telegram[secret]" autocomplete="new-password" placeholder="<?php echo $telegram ? 'Leave blank to keep the current secret' : 'Generated if left blank'; ?>" spellcheck="false">
                             </label>
                         </div>
                         <?php if ($telegram) : ?>
-                            <p class="ksks-hint">Các trường đã lưu được ẩn. Để trống trường muốn giữ nguyên.</p>
+                            <p class="ksks-hint">Saved values are hidden. Leave a field blank to keep its current value.</p>
                         <?php endif; ?>
-                        <div><button type="submit" class="ksks-button ksks-primary" <?php disabled(!$telegram_secure); ?>>Lưu cấu hình Telegram</button></div>
+                        <div><button type="submit" class="ksks-button ksks-primary" <?php disabled(!$telegram_secure); ?>>Save Telegram settings</button></div>
                     </form>
                     <form class="ksks-webhook" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                         <?php wp_nonce_field('kskchat_webhook'); ?>
                         <input type="hidden" name="action" value="kskchat_webhook">
-                        <button type="submit" class="ksks-button" <?php disabled(!$telegram); ?>>Đăng ký webhook Telegram</button>
+                        <button type="submit" class="ksks-button" <?php disabled(!$telegram); ?>>Register Telegram webhook</button>
                     </form>
                     <form class="ksks-stack" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                         <?php wp_nonce_field('kskchat_test_telegram', '_kskchat_test_telegram_nonce'); ?>
                         <input type="hidden" name="action" value="kskchat_test_telegram">
-                        <div><button type="submit" class="ksks-button" <?php disabled(!$telegram); ?>>Gửi tin kiểm tra Telegram</button></div>
-                        <p class="ksks-hint">Tạo một Topic kiểm tra và gửi một tin mẫu vào nhóm đã cài đặt.</p>
+                        <div><button type="submit" class="ksks-button" <?php disabled(!$telegram); ?>>Send Telegram test message</button></div>
+                        <p class="ksks-hint">Create a test topic and send a sample message to the configured group.</p>
                     </form>
                     <?php if (!empty($telegram_error['message'])) : ?>
                         <div class="ksks-alert is-error">
-                            <strong>Lỗi chuyển tiếp gần nhất · #<?php echo (int) $telegram_error['conv']; ?></strong>
+                            <strong>Last forwarding error · #<?php echo (int) $telegram_error['conv']; ?></strong>
                             <p><?php echo esc_html($telegram_error['message']); ?></p>
                             <small><?php echo esc_html(wp_date('d/m/Y H:i', (int) $telegram_error['at'])); ?></small>
                         </div>
                     <?php endif; ?>
                 </div>
                 <details class="ksks-card ksks-advanced">
-                    <summary>Chẩn đoán kỹ thuật</summary>
+                    <summary>Diagnostics</summary>
                     <dl class="ksks-diagnostics">
-                        <div><dt>Tín hiệu cập nhật</dt><dd><?php echo $redis ? 'Redis' : 'Tệp cục bộ'; ?></dd></div>
-                        <div><dt>Thư mục cấu hình</dt><dd><code><?php echo esc_html(basename(KSKChat_Signal::dir())); ?></code></dd></div>
+                        <div><dt>Message updates</dt><dd><?php echo $redis ? 'Redis' : 'Local file'; ?></dd></div>
+                        <div><dt>Configuration directory</dt><dd><code><?php echo esc_html(basename(KSKChat_Signal::dir())); ?></code></dd></div>
                     </dl>
                 </details>
             </section>
         </div>
     </div>
     <footer class="ksks-save">
-        <p id="ksks-save-status" role="status">Thay đổi được áp dụng sau khi lưu.</p>
-        <button class="ksks-button ksks-primary" type="submit" form="ksks-form">Lưu cài đặt</button>
+        <p id="ksks-save-status" role="status">Save your changes to apply them.</p>
+        <button class="ksks-button ksks-primary" type="submit" form="ksks-form">Save settings</button>
     </footer>
 </div>

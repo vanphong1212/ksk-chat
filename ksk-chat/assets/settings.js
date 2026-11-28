@@ -10,7 +10,7 @@
   const save = footer.querySelector('button');
   const status = footer.querySelector('[role="status"]');
   const alert = root.querySelector('#ksks-error');
-  const labels = { on: 'Công khai', hidden: 'Thử nghiệm', off: 'Tắt' };
+  const labels = { on: 'Public', hidden: 'Test mode', off: 'Off' };
   let active = '';
   let dirty = false;
   let saving = false;
@@ -29,7 +29,7 @@
 
   function changed() {
     dirty = snapshot() !== baseline;
-    if (!saving) setStatus(dirty ? 'Có thay đổi chưa lưu.' : '');
+    if (!saving) setStatus(dirty ? 'You have unsaved changes.' : '');
   }
 
   function activate(id, updateUrl = false) {
@@ -193,7 +193,7 @@
       day.querySelectorAll('[type="time"]').forEach((input, i) => { input.value = mondayTimes[i].value; });
     }
     changed();
-    setStatus('Đã sao chép lịch thứ hai sang thứ ba đến thứ sáu.');
+    setStatus('Monday’s hours were copied to Tuesday through Friday.');
   });
 
   const quick = root.querySelector('#ksks-quick-list');
@@ -204,7 +204,7 @@
   const undo = document.createElement('button');
   undo.className = 'ksks-button';
   undo.type = 'button';
-  undo.textContent = 'Hoàn tác xóa';
+  undo.textContent = 'Undo removal';
   undo.hidden = true;
   add.after(undo);
   let removed;
@@ -234,7 +234,7 @@
 
   quick.addEventListener('input', event => {
     if (event.target.dataset.quickField === 'q') {
-      event.target.closest('details').querySelector('[data-quick-title]').textContent = event.target.value.trim() || 'Câu hỏi mới';
+      event.target.closest('details').querySelector('[data-quick-title]').textContent = event.target.value.trim() || 'New question';
     }
   });
 
@@ -276,7 +276,7 @@
     alert.hidden = false;
     alert.textContent = message;
     alert.classList.add('is-error');
-    setStatus('Chưa lưu. Kiểm tra mục được đánh dấu.');
+    setStatus('Settings were not saved. Check the highlighted field.');
     if (!field || field.type === 'hidden') {
       if (field?.closest('.ksks-panel')) activate(field.closest('.ksks-panel').id, true);
       alert.focus();
@@ -319,13 +319,13 @@
     data.set('ksk_async', '1');
     saving = true;
     save.disabled = true;
-    save.textContent = 'Đang lưu…';
+    save.textContent = 'Saving…';
     setStatus('');
     try {
       const response = await fetch(form.getAttribute('action'), { method: 'POST', credentials: 'same-origin', body: data });
       const result = await response.json().catch(() => null);
       if (!result?.success) {
-        const message = result?.data?.message || 'Không thể lưu cài đặt. Kiểm tra kết nối hoặc đăng nhập lại rồi thử lại.';
+        const message = result?.data?.message || 'Could not save settings. Check your connection or sign in again.';
         const controls = result?.data?.field ? form.elements.namedItem(result.data.field) : null;
         showError(message, controls instanceof HTMLElement ? controls : controls?.[0]);
         return;
@@ -335,22 +335,22 @@
       const info = result.data;
       const mode = root.querySelector('#ksks-mode-saved');
       mode.dataset.mode = info.mode;
-      mode.textContent = 'Đang áp dụng · ' + labels[info.mode];
+      mode.textContent = 'Current · ' + labels[info.mode];
       root.querySelector('#ksks-test-link').hidden = info.mode === 'off';
       const hours = root.querySelector('#ksks-hours-saved');
       hours.classList.toggle('is-online', info.online);
-      hours.textContent = info.online ? 'Đang trong giờ trực' : 'Ngoài giờ trực';
+      hours.textContent = info.online ? 'Within support hours' : 'Outside support hours';
       if (!dirty) {
         removed = null;
         undo.hidden = true;
       }
-      setStatus(info.message + (dirty ? ' Có thay đổi mới chưa lưu.' : ''));
+      setStatus(info.message + (dirty ? ' You have additional unsaved changes.' : ''));
     } catch {
-      showError('Mất kết nối khi lưu. Các thay đổi vẫn còn trên trang.');
+      showError('Connection lost. Your changes are still on this page.');
     } finally {
       saving = false;
       save.disabled = false;
-      save.textContent = 'Lưu cài đặt';
+      save.textContent = 'Save settings';
     }
   });
 

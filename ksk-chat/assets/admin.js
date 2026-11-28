@@ -5,15 +5,15 @@
   const app = document.getElementById('kskca-app');
   if (!config || !app) return;
 
-  const statusNames = { open: 'Đang mở', pending: 'Đang chờ', closed: 'Đã đóng', all: 'Tất cả' };
-  const statusActions = { open: 'Mở lại', pending: 'Đưa vào chờ', closed: 'Đóng hội thoại' };
+  const statusNames = { open: 'Open', pending: 'Pending', closed: 'Closed', all: 'All' };
+  const statusActions = { open: 'Reopen', pending: 'Mark as pending', closed: 'Close conversation' };
   const state = {
     filter: 'open', rows: [], loaded: false, listRequest: 0, selection: 0, current: 0,
     inboxVersion: -1, inboxSig: '', version: -1, sig: '', last: 0, next: 0, unread: -1,
     busy: false, drafts: new Map(), context: {}, headerKey: '', detailKey: '', threadRequest: 0
   };
   const baseTitle = document.title;
-  const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+  const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' });
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -56,26 +56,26 @@
       body: body ? JSON.stringify(body) : undefined
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.message || 'Không thể kết nối. Vui lòng thử lại.');
+    if (!response.ok) throw new Error(result.message || 'Unable to connect. Please try again.');
     return result;
   }
 
   function report(text = '') { notice.textContent = text; }
 
   const top = el('div', 'kskca-top');
-  const availability = el('span', 'kskca-pill ' + (config.online ? 'is-online' : 'is-away'), config.online ? 'Đang trong giờ trực' : 'Ngoài giờ trực');
+  const availability = el('span', 'kskca-pill ' + (config.online ? 'is-online' : 'is-away'), config.online ? 'Within support hours' : 'Outside support hours');
   availability.title = config.hours;
-  const mode = { on: 'Widget đang bật', hidden: 'Widget đang ẩn', off: 'Widget đã tắt' }[config.mode];
+  const mode = { on: 'Widget enabled', hidden: 'Widget hidden', off: 'Widget disabled' }[config.mode];
   const unreadLabel = el('span', 'kskca-unread-total');
   unreadLabel.setAttribute('role', 'status');
   top.append(availability, el('span', 'kskca-muted', mode), unreadLabel);
   if (window.Notification && Notification.permission === 'default') {
-    const notifications = button('Bật thông báo');
+    const notifications = button('Enable notifications');
     notifications.onclick = async () => {
       try {
         await Notification.requestPermission();
         if (Notification.permission !== 'default') notifications.remove();
-      } catch { report('Trình duyệt không cho phép bật thông báo.'); }
+      } catch { report('Your browser blocked notifications.'); }
     };
     top.append(notifications);
   }
@@ -84,18 +84,18 @@
   notice.setAttribute('role', 'alert');
   const grid = el('div', 'kskca-grid');
   const left = el('section', 'kskca-pane kskca-left');
-  left.setAttribute('aria-label', 'Danh sách hội thoại');
+  left.setAttribute('aria-label', 'Conversation list');
   const listTitle = el('div', 'kskca-list-title');
-  const reload = button('Làm mới');
+  const reload = button('Refresh');
   reload.onclick = () => { report(); loadList(); };
-  listTitle.append(el('h2', '', 'Hội thoại'), reload);
+  listTitle.append(el('h2', '', 'Conversations'), reload);
   const search = el('input', 'kskca-search');
   search.type = 'search';
-  search.placeholder = 'Lọc theo tên, email hoặc mã';
+  search.placeholder = 'Filter by name, email, or ID';
   search.setAttribute('aria-label', search.placeholder);
   search.oninput = renderList;
   const filters = el('div', 'kskca-filters');
-  filters.setAttribute('aria-label', 'Trạng thái hội thoại');
+  filters.setAttribute('aria-label', 'Conversation status');
   const list = el('ul', 'kskca-list');
   for (const [id, label] of Object.entries(statusNames)) {
     const filter = button(label, 'kskca-filter');
@@ -114,9 +114,9 @@
   left.append(listTitle, search, filters, list);
 
   const middle = el('section', 'kskca-pane kskca-middle');
-  middle.setAttribute('aria-label', 'Hội thoại đã chọn');
+  middle.setAttribute('aria-label', 'Selected conversation');
   const header = el('header', 'kskca-thread-head');
-  const back = button('← Hội thoại', 'kskca-button kskca-back');
+  const back = button('← Conversations', 'kskca-button kskca-back');
   back.onclick = () => {
     grid.classList.remove('has-selection');
     const current = list.querySelector('[aria-current="true"]');
@@ -127,7 +127,7 @@
   header.append(back, heading, actions);
   const thread = el('div', 'kskca-thread');
   thread.setAttribute('role', 'log');
-  thread.setAttribute('aria-label', 'Tin nhắn');
+  thread.setAttribute('aria-label', 'Messages');
   thread.tabIndex = 0;
 
   const form = el('form', 'kskca-form');
@@ -135,28 +135,28 @@
   const reply = el('textarea');
   reply.rows = 3;
   reply.maxLength = 2000;
-  reply.placeholder = 'Viết phản hồi…';
-  reply.setAttribute('aria-label', 'Nội dung phản hồi');
+  reply.placeholder = 'Write a reply…';
+  reply.setAttribute('aria-label', 'Reply text');
   const tools = el('div', 'kskca-tools');
   const productSearch = el('input');
   productSearch.type = 'search';
-  productSearch.placeholder = 'Tìm sản phẩm';
-  productSearch.setAttribute('aria-label', 'Tìm sản phẩm');
+  productSearch.placeholder = 'Find a product';
+  productSearch.setAttribute('aria-label', 'Find a product');
   const results = el('div', 'kskca-results');
   const coupon = el('select');
-  coupon.setAttribute('aria-label', 'Mã giảm giá');
-  coupon.add(new Option('Mã giảm giá', ''));
-  const send = button('Gửi tin', 'kskca-button kskca-primary', 'submit');
+  coupon.setAttribute('aria-label', 'Coupon code');
+  coupon.add(new Option('Coupon code', ''));
+  const send = button('Send message', 'kskca-button kskca-primary', 'submit');
   tools.append(productSearch, coupon, send);
   form.append(reply, results, tools);
   middle.append(header, thread, form);
 
   const right = el('aside', 'kskca-pane kskca-details');
-  right.setAttribute('aria-label', 'Thông tin khách');
+  right.setAttribute('aria-label', 'Visitor details');
   grid.append(left, middle, right);
   app.replaceChildren(top, notice, grid);
-  thread.append(el('p', 'kskca-empty', 'Chọn hội thoại để xem tin nhắn và phản hồi.'));
-  right.append(el('h2', '', 'Thông tin khách'), el('p', 'kskca-muted', 'Thông tin hiện khi bạn chọn hội thoại.'));
+  thread.append(el('p', 'kskca-empty', 'Select a conversation to read messages and reply.'));
+  right.append(el('h2', '', 'Visitor details'), el('p', 'kskca-muted', 'Select a conversation to see visitor details.'));
 
   function renderList() {
     const focusedId = list.contains(document.activeElement) ? document.activeElement.dataset.id : '';
@@ -164,7 +164,7 @@
     const rows = state.rows.filter(row => [row.name, row.email, '#' + row.id].some(value => String(value || '').toLocaleLowerCase().includes(query)));
     list.replaceChildren();
     if (!rows.length) {
-      list.append(el('li', 'kskca-empty', !state.loaded ? 'Đang tải hội thoại…' : query ? 'Không tìm thấy hội thoại.' : 'Không có hội thoại trong mục này.'));
+      list.append(el('li', 'kskca-empty', !state.loaded ? 'Loading conversations…' : query ? 'No matching conversations.' : 'No conversations in this view.'));
       if (focusedId) search.focus();
       return;
     }
@@ -174,13 +174,13 @@
       control.dataset.id = row.id;
       if (row.id === state.current) control.setAttribute('aria-current', 'true');
       const name = el('span', 'kskca-item-name');
-      name.append(el('strong', '', row.name || row.email || 'Khách #' + row.id));
+      name.append(el('strong', '', row.name || row.email || 'Visitor #' + row.id));
       if (row.unread) {
         const count = el('span', 'kskca-count', String(row.unread));
-        count.setAttribute('aria-label', row.unread + ' tin chưa đọc');
+        count.setAttribute('aria-label', row.unread + ' unread messages');
         name.append(count);
       }
-      const preview = (row.last_from === 'agent' ? 'Bạn: ' : '') + (row.last || 'Thẻ sản phẩm hoặc mã giảm giá');
+      const preview = (row.last_from === 'agent' ? 'You: ' : '') + (row.last || 'Product or coupon');
       const channel = row.channel === 'offline_form' ? 'Email · ' : '';
       control.append(name, el('span', 'kskca-preview', preview), el('small', 'kskca-muted', channel + fmt(row.last_at)));
       control.onclick = () => openConversation(row.id);
@@ -205,7 +205,7 @@
       if (audio.state === 'suspended') audio.close().catch(() => {});
     } catch { /* Audio may require prior interaction. */ }
     if (document.hidden && window.Notification && Notification.permission === 'granted') {
-      try { new Notification('KSK Chat', { body: count + ' tin mới từ khách' }); } catch { /* Browser restriction. */ }
+      try { new Notification('KSK Chat', { body: count + ' new visitor messages' }); } catch { /* Browser restriction. */ }
     }
   }
 
@@ -221,11 +221,11 @@
       renderList();
       if (state.unread >= 0 && data.unread > state.unread) alertNew(data.unread - state.unread);
       state.unread = data.unread;
-      unreadLabel.textContent = data.unread ? data.unread + ' tin chưa đọc' : '';
+      unreadLabel.textContent = data.unread ? data.unread + ' unread messages' : '';
       document.title = (data.unread ? '(' + data.unread + ') ' : '') + baseTitle;
     } catch (error) {
       if (request !== state.listRequest) return;
-      if (!state.loaded) list.replaceChildren(el('li', 'kskca-empty', 'Không tải được danh sách.'));
+      if (!state.loaded) list.replaceChildren(el('li', 'kskca-empty', 'Could not load conversations.'));
       report(error.message);
     }
   }
@@ -236,12 +236,12 @@
       if (msg.id <= state.last) continue;
       state.last = msg.id;
       const kind = { visitor: 'visitor', agent: 'agent', bot: 'agent', system: 'event', event: 'event' }[msg.from] || 'event';
-      const author = { visitor: 'Khách', agent: msg.name || 'Nhân viên', bot: 'Trả lời mẫu', system: 'Hệ thống', event: 'Sự kiện' }[msg.from];
+      const author = { visitor: 'Visitor', agent: msg.name || 'Agent', bot: 'Quick reply', system: 'System', event: 'Event' }[msg.from];
       const bubble = el('article', 'kskca-message kskca-' + kind);
       bubble.append(el('div', 'kskca-meta', author + ' · ' + fmt(msg.at)));
       if (msg.text) bubble.append(el('div', 'kskca-message-text', msg.text));
       if (msg.card) bubble.append(href(msg.card.url, msg.card.name + ' · ' + msg.card.price, 'kskca-attachment'));
-      if (msg.coupon) bubble.append(el('span', 'kskca-attachment', 'Mã ' + msg.coupon.code));
+      if (msg.coupon) bubble.append(el('span', 'kskca-attachment', 'Code ' + msg.coupon.code));
       if (msg.ctx?.page) {
         state.context.page = msg.ctx.page;
         state.context.product = msg.ctx.product || null;
@@ -261,7 +261,7 @@
   }
 
   function emailReply(row) {
-    const email = el('a', 'kskca-button kskca-email', 'Trả lời qua email');
+    const email = el('a', 'kskca-button kskca-email', 'Reply by email');
     email.href = 'mailto:' + encodeURIComponent(row.email).replace('%40', '@') + '?subject=' + encodeURIComponent('Re: Support #' + row.id);
     return email;
   }
@@ -270,27 +270,27 @@
     const row = data.conv;
     const details = el('dl');
     addDetail(details, 'Email', row.email);
-    addDetail(details, 'Bắt đầu', fmt(row.created));
+    addDetail(details, 'Started', fmt(row.created));
     const page = state.context.page || row.first_url;
-    if (page) addDetail(details, 'Trang gần nhất', href(page, page.replace(/^https?:\/\/[^/]+/i, '') || '/', 'kskca-detail-link'));
+    if (page) addDetail(details, 'Last page visited', href(page, page.replace(/^https?:\/\/[^/]+/i, '') || '/', 'kskca-detail-link'));
     const product = state.context.product;
-    if (product) addDetail(details, 'Sản phẩm đang xem', href(product.url, product.name, 'kskca-detail-link'));
+    if (product) addDetail(details, 'Product viewed', href(product.url, product.name, 'kskca-detail-link'));
     const cart = state.context.cart;
-    if (cart) addDetail(details, 'Giỏ hàng đã chia sẻ', cart.items + ' món · ' + cart.total);
-    right.replaceChildren(el('h2', '', 'Thông tin khách'), details);
+    if (cart) addDetail(details, 'Shared cart', cart.items + ' items · ' + cart.total);
+    right.replaceChildren(el('h2', '', 'Visitor details'), details);
     if (row.email && row.channel !== 'offline_form') right.append(emailReply(row));
-    right.append(el('h3', '', 'Đơn hàng gần đây'));
+    right.append(el('h3', '', 'Recent orders'));
     for (const order of data.orders) {
       const link = href(order.url, '#' + order.number + ' · ' + order.status, 'kskca-order');
       link.append(el('small', 'kskca-muted', order.total + ' · ' + order.date));
       right.append(link);
     }
-    if (!data.orders.length) right.append(el('p', 'kskca-muted', 'Chưa tìm thấy đơn hàng.'));
+    if (!data.orders.length) right.append(el('p', 'kskca-muted', 'No orders found.'));
   }
 
   function renderHeader(data) {
     const row = data.conv;
-    heading.replaceChildren(el('h2', '', row.name || row.email || 'Khách #' + row.id));
+    heading.replaceChildren(el('h2', '', row.name || row.email || 'Visitor #' + row.id));
     heading.append(el('span', 'kskca-muted', '#' + row.id + ' · ' + statusNames[row.status] + (row.channel === 'offline_form' ? ' · Form email' : '')));
     actions.replaceChildren();
     if (row.email && row.channel === 'offline_form') actions.append(emailReply(row));
@@ -361,8 +361,8 @@
     renderList();
     heading.replaceChildren();
     actions.replaceChildren();
-    right.replaceChildren(el('h2', '', 'Thông tin khách'));
-    thread.replaceChildren(el('p', 'kskca-empty', 'Đang tải tin nhắn…'));
+    right.replaceChildren(el('h2', '', 'Visitor details'));
+    thread.replaceChildren(el('p', 'kskca-empty', 'Loading messages…'));
     thread.focus();
     report();
     try {
@@ -371,9 +371,9 @@
     } catch (error) {
       if (selection !== state.selection) return;
       if (form.hidden) {
-        const retry = button('Thử lại');
+        const retry = button('Retry');
         retry.onclick = () => openConversation(id);
-        thread.replaceChildren(el('p', 'kskca-empty', 'Không tải được hội thoại.'), retry);
+        thread.replaceChildren(el('p', 'kskca-empty', 'Could not load this conversation.'), retry);
       }
       report(error.message);
     }
@@ -397,7 +397,7 @@
   function showPicked() {
     results.replaceChildren();
     if (!picked) return;
-    const remove = button('Bỏ sản phẩm');
+    const remove = button('Remove product');
     remove.onclick = () => { picked = null; showPicked(); updateComposer(); productSearch.focus(); };
     results.append(el('span', '', picked.name), remove);
   }
@@ -412,7 +412,7 @@
         const products = await api('/agent/products', null, { search: searchText });
         if (selection !== state.selection || searchText !== productSearch.value.trim()) return;
         showPicked();
-        if (!products.length) results.append(el('span', 'kskca-muted', 'Không tìm thấy sản phẩm.'));
+        if (!products.length) results.append(el('span', 'kskca-muted', 'No matching products.'));
         for (const product of products) {
           const choose = button(product.name + ' · ' + product.price);
           choose.onclick = () => {

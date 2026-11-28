@@ -33,7 +33,7 @@ final class KSKChat_Telegram {
             'headers' => ['Content-Type' => 'application/json'], 'body' => wp_json_encode($args),
         ]);
         if (is_wp_error($r)) {
-            return new WP_Error('kskchat_telegram_http', 'Máy chủ WordPress không kết nối được tới Telegram Bot API.');
+            return new WP_Error('kskchat_telegram_http', 'WordPress could not reach the Telegram Bot API.');
         }
         $j = json_decode(wp_remote_retrieve_body($r), true);
         if (($j['ok'] ?? false) === true && array_key_exists('result', $j)) {
@@ -43,14 +43,14 @@ final class KSKChat_Telegram {
         $code = (int) ($j['error_code'] ?? wp_remote_retrieve_response_code($r));
         // Only surface known error labels. HTTP errors and API responses may contain private data.
         $message = match (true) {
-            $code === 401 || $code === 404 => 'Telegram từ chối Bot Token. Kiểm tra token của bot trong BotFather.',
-            str_contains($description, 'chat not found') => 'Telegram không tìm thấy nhóm. Kiểm tra ID nhóm và bảo đảm bot đã được thêm vào nhóm.',
-            str_contains($description, 'not a forum') => 'Nhóm Telegram chưa bật Topics.',
-            str_contains($description, 'thread not found'), str_contains($description, 'topic_closed') => 'Topic không còn mở hoặc không tồn tại.',
-            str_contains($description, 'rights'), str_contains($description, 'not an administrator') => 'Bot thiếu quyền trong nhóm. Kiểm tra quyền quản trị và Quản lý chủ đề (Manage Topics).',
-            $code === 403 => 'Bot không truy cập hoặc gửi được vào nhóm. Kiểm tra thành viên và quyền của bot.',
-            $code === 429 => 'Telegram đang giới hạn số yêu cầu. Hãy thử lại sau.',
-            default => 'Telegram không xác nhận yêu cầu' . ($code >= 400 && $code <= 599 ? " (mã $code)." : '.'),
+            $code === 401 || $code === 404 => 'Telegram rejected the bot token. Check the token in BotFather.',
+            str_contains($description, 'chat not found') => 'Telegram could not find the group. Check its ID and group membership for the bot.',
+            str_contains($description, 'not a forum') => 'Enable Topics in the Telegram group.',
+            str_contains($description, 'thread not found'), str_contains($description, 'topic_closed') => 'The topic is closed or no longer exists.',
+            str_contains($description, 'rights'), str_contains($description, 'not an administrator') => 'Grant the bot administrator and Manage Topics permissions.',
+            $code === 403 => 'The bot cannot send to this group. Check its membership and permissions.',
+            $code === 429 => 'Telegram is rate limiting requests. Try again later.',
+            default => 'Telegram did not confirm the request' . ($code >= 400 && $code <= 599 ? " (code $code)." : '.'),
         };
         return new WP_Error('kskchat_telegram_api', $message);
     }
@@ -61,7 +61,7 @@ final class KSKChat_Telegram {
             return $result;
         }
         $id = (int) ($result['message_thread_id'] ?? 0);
-        return $id > 0 ? $id : new WP_Error('kskchat_telegram_topic', 'Telegram không trả về ID Topic.');
+        return $id > 0 ? $id : new WP_Error('kskchat_telegram_topic', 'Telegram did not return a topic ID.');
     }
 
     private static function send_to_topic(int $topic, string $text): bool|WP_Error {
@@ -72,7 +72,7 @@ final class KSKChat_Telegram {
         if (is_wp_error($result)) {
             return $result;
         }
-        return !empty($result['message_id']) ? true : new WP_Error('kskchat_telegram_message', 'Telegram không trả về ID tin nhắn.');
+        return !empty($result['message_id']) ? true : new WP_Error('kskchat_telegram_message', 'Telegram did not return a message ID.');
     }
 
     private static function topic_for(array $c, bool &$created): int|WP_Error {
@@ -111,7 +111,7 @@ final class KSKChat_Telegram {
         $created = false;
         $tid = self::topic_for($c, $created);
         if (is_wp_error($tid)) {
-            self::record_failure($conv, 'Tạo Topic', $tid);
+            self::record_failure($conv, 'Create topic', $tid);
             return;
         }
         $prefix = ['visitor' => '👤 ', 'agent' => '↪ (WP) ', 'bot' => '🤖 ', 'system' => 'ℹ️ '][$sender] ?? '';
@@ -132,7 +132,7 @@ final class KSKChat_Telegram {
         }
         $result = self::send_to_topic($tid, mb_substr($text, 0, 4000));
         if (is_wp_error($result)) {
-            self::record_failure($conv, 'Gửi tin vào Topic', $result);
+            self::record_failure($conv, 'Send to topic', $result);
         }
     }
 
@@ -195,27 +195,27 @@ final class KSKChat_Telegram {
     /** Gọi từ trang cài đặt (nút "Đăng ký webhook"). */
     public static function set_webhook(): string {
         if (!self::enabled()) {
-            return 'Chưa có cấu hình Telegram hợp lệ.';
+            return 'Configure Telegram first.';
         }
         $res = self::call('setWebhook', ['url' => rest_url(KSKChat_Rest::NS . '/telegram'), 'secret_token' => self::config()['secret'],
             'allowed_updates' => ['message']]);
         if (is_wp_error($res)) {
-            return 'Đăng ký webhook · ' . $res->get_error_message();
+            return 'Register webhook · ' . $res->get_error_message();
         }
-        return $res === true ? 'Đã đăng ký webhook.' : 'Telegram không xác nhận đăng ký webhook.';
+        return $res === true ? 'Webhook registered.' : 'Telegram did not confirm webhook registration.';
     }
 
     public static function test_delivery(): bool|WP_Error {
         if (!self::enabled()) {
-            return new WP_Error('kskchat_telegram_config', 'Chưa có cấu hình Telegram hợp lệ.');
+            return new WP_Error('kskchat_telegram_config', 'Configure Telegram first.');
         }
-        $topic = self::create_topic('KSK Chat · Kiểm tra gửi');
+        $topic = self::create_topic('KSK Chat · Delivery test');
         if (is_wp_error($topic)) {
-            return new WP_Error('kskchat_telegram_test_topic', 'Tạo Topic · ' . $topic->get_error_message());
+            return new WP_Error('kskchat_telegram_test_topic', 'Create topic · ' . $topic->get_error_message());
         }
-        $result = self::send_to_topic($topic, 'KSK Chat: WordPress đã tạo Topic và gửi tin kiểm tra tới nhóm Telegram.');
+        $result = self::send_to_topic($topic, 'KSK Chat created a topic and sent this test message from WordPress.');
         return is_wp_error($result)
-            ? new WP_Error('kskchat_telegram_test_send', 'Gửi tin vào Topic · ' . $result->get_error_message())
+            ? new WP_Error('kskchat_telegram_test_send', 'Send to topic · ' . $result->get_error_message())
             : true;
     }
 }
