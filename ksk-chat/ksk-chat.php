@@ -2,8 +2,8 @@
 /**
  * Plugin Name: KSK Chat
  * Description: Live chat nhẹ tự viết cho KicksInk (WooCommerce). Widget vanilla JS chỉ tải khi khách bấm; poll siêu nhẹ không nạp WordPress; inbox WP admin + Telegram bot riêng.
- * Version: 0.4.3
- * Update URI: https://github.com/#ksk-chat
+ * Version: 0.4.4
+ * Update URI: https://github.com/vanphong1212/ksk-chat
  * Author: KicksInk (WEBSITE NV DEV)
  * Requires PHP: 8.1
  * Requires at least: 6.4
@@ -12,7 +12,7 @@
 
 defined('ABSPATH') || exit;
 
-define('KSKCHAT_VER', '0.4.3');
+define('KSKCHAT_VER', '0.4.4');
 define('KSKCHAT_FILE', __FILE__);
 define('KSKCHAT_DIR', plugin_dir_path(__FILE__));
 define('KSKCHAT_URL', plugin_dir_url(__FILE__));
