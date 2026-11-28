@@ -35,8 +35,8 @@ final class KSKChat_Order_Lookup {
         if ($number === '') {
             return false;
         }
-        // Use WebToffee's registered WooCommerce tracking integration when enabled.
-        if (class_exists('Wt_Advanced_Order_Number') && has_filter('woocommerce_shortcode_order_tracking_order_id')) {
+        // Let any active WooCommerce tracking integration resolve the public number.
+        if (has_filter('woocommerce_shortcode_order_tracking_order_id')) {
             $id = apply_filters('woocommerce_shortcode_order_tracking_order_id', $number);
             if (is_scalar($id) && ctype_digit((string) $id) && (int) $id > 0) {
                 $candidate = wc_get_order((int) $id);
@@ -78,8 +78,13 @@ final class KSKChat_Order_Lookup {
         return false;
     }
 
+    /** Sites with a separate customer-facing reference can return it here. */
+    private static function public_number($order): string {
+        return (string) apply_filters('kskchat_public_order_number', $order->get_order_number(), $order);
+    }
+
     private static function matches($order, string $number, string $email): bool {
-        return $order instanceof WC_Order && (string) $order->get_order_number() === $number
+        return $order instanceof WC_Order && self::public_number($order) === $number
             && strcasecmp($order->get_billing_email(), $email) === 0;
     }
 
@@ -101,7 +106,7 @@ final class KSKChat_Order_Lookup {
         if (!$order instanceof WC_Order || !hash_equals($record['email'], wp_hash(strtolower($order->get_billing_email())))) {
             return $invalid;
         }
-        $response = new WP_REST_Response(['number' => $order->get_order_number(), 'status' => wc_get_order_status_name($order->get_status())]);
+        $response = new WP_REST_Response(['number' => self::public_number($order), 'status' => wc_get_order_status_name($order->get_status())]);
         $response->header('Cache-Control', 'private, no-store');
         return $response;
     }
