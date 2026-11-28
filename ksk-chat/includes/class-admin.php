@@ -190,7 +190,7 @@ final class KSKChat_Admin {
             'force_offline' => !empty($p['force_offline']), 'preload_idle' => !empty($p['preload_idle']),
             'delete_on_uninstall' => !empty($p['delete_on_uninstall']),
             'exclude_paths' => $paths($p['exclude_paths'] ?? ''), 'static_only_paths' => $paths($p['static_only_paths'] ?? ''),
-            'agent_alias' => sanitize_text_field($p['agent_alias'] ?? '') ?: 'KicksInk Support',
+            'agent_alias' => sanitize_text_field($p['agent_alias'] ?? '') ?: KSKChat_Settings::defaults()['agent_alias'],
             'greeting' => sanitize_textarea_field($p['greeting'] ?? ''),
             'quick' => $quick, 'quick_verified' => sanitize_text_field($p['quick_verified'] ?? ''),
             'notify_email' => $email,

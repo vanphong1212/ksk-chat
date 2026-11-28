@@ -63,7 +63,7 @@
   const alias = root.querySelector('#ksks-alias');
   const greeting = root.querySelector('#ksks-greeting');
   function updatePreview() {
-    const name = alias.value.trim() || 'KicksInk Support';
+    const name = alias.value.trim() || 'Support';
     root.querySelector('#ksks-preview-alias').textContent = name;
     root.querySelector('#ksks-preview-avatar').textContent = Array.from(name)[0].toUpperCase();
     root.querySelector('#ksks-preview-greeting').textContent = greeting.value.trim();

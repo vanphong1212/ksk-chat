@@ -63,7 +63,7 @@
   const mark = element('span', 'kskc-mark', Array.from(config.title || 'K')[0].toUpperCase());
   mark.setAttribute('aria-hidden', 'true');
   const identity = element('div', 'kskc-identity');
-  const title = element('h2', 'kskc-title', config.title || 'KicksInk Support');
+  const title = element('h2', 'kskc-title', config.title || 'Support');
   title.id = 'kskc-title';
   const status = element('p', 'kskc-status', 'Connecting…');
   status.setAttribute('role', 'status');

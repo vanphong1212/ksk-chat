@@ -262,7 +262,7 @@
 
   function emailReply(row) {
     const email = el('a', 'kskca-button kskca-email', 'Trả lời qua email');
-    email.href = 'mailto:' + encodeURIComponent(row.email).replace('%40', '@') + '?subject=' + encodeURIComponent('Re: KicksInk Support #' + row.id);
+    email.href = 'mailto:' + encodeURIComponent(row.email).replace('%40', '@') + '?subject=' + encodeURIComponent('Re: Support #' + row.id);
     return email;
   }
 

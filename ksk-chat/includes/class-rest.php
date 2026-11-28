@@ -210,7 +210,7 @@ final class KSKChat_Rest {
         if (!$conv) {
             $ip = KSKChat_Limit::ip_hash();
             if (!KSKChat_Limit::hit("newconv:$ip", 3, HOUR_IN_SECONDS)) {
-                return new WP_Error('kskchat_rate', 'Too many new chats. Please email support@kicksink.com.', ['status' => 429]);
+                return new WP_Error('kskchat_rate', 'Too many new chats. Please try again later.', ['status' => 429]);
             }
             $uid = (int) wp_validate_auth_cookie('', 'logged_in');
             $email = $uid ? (get_userdata($uid)->user_email ?? null) : null;
@@ -265,7 +265,7 @@ final class KSKChat_Rest {
             return new WP_Error('kskchat_form', 'Please enter a valid email and a message.', ['status' => 400]);
         }
         if (!KSKChat_Limit::hit('offline:' . KSKChat_Limit::ip_hash(), 3, HOUR_IN_SECONDS)) {
-            return new WP_Error('kskchat_rate', 'Too many messages. Please email support@kicksink.com.', ['status' => 429]);
+            return new WP_Error('kskchat_rate', 'Too many messages. Please try again later.', ['status' => 429]);
         }
         $vh = self::vhash($t);
         $conv = KSKChat_Store::find_open_by_visitor($vh);
@@ -286,8 +286,9 @@ final class KSKChat_Rest {
             return self::save_error();
         }
         // Email xác nhận cho khách (không lặp lại nội dung để tránh bị lợi dụng gửi spam).
-        wp_mail($email, 'We received your message — KicksInk',
-            "Hi,\n\nThanks for reaching out to KicksInk. We received your message and will reply to this email as soon as we can.\n\nKicksInk Support\n" . home_url('/'));
+        $alias = KSKChat_Settings::get('agent_alias');
+        wp_mail($email, 'We received your message — ' . $alias,
+            "Hi,\n\nThanks for reaching out. We received your message and will reply to this email as soon as we can.\n\n{$alias}\n" . home_url('/'));
         return ['ok' => true, 'conv' => $cid, 'sig' => KSKChat_Signal::conv_sig($cid), 'id' => $mid]
             + self::message_page($cid, absint($r->get_param('after')), true);
     }

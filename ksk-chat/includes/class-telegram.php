@@ -2,7 +2,7 @@
 defined('ABSPATH') || exit;
 
 /**
- * Cầu nối 2 chiều với Telegram qua BOT RIÊNG (không dùng @kicksink_bot của ADMIN).
+ * Cầu nối 2 chiều với Telegram qua BOT RIÊNG.
  * Mỗi hội thoại = 1 topic. Trả lời trong topic → tin về khách. Lệnh trong topic: /close, /open.
  */
 final class KSKChat_Telegram {

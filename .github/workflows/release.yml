@@ -2,11 +2,13 @@ name: Publish KSK Chat
 on:
   push:
     tags: ['v*']
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   release:
+    if: startsWith(github.ref, 'refs/tags/') || (github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release KSK Chat v'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,10 +16,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF_TYPE" == tag ]]
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          version="${GITHUB_REF_NAME#v}"
           file=ksk-chat/ksk-chat.php
+          sed -i 's/\r$//' "$file"
+          version=$(sed -n 's/^ \* Version: //p' "$file")
+          tag="v$version"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then [[ "$GITHUB_REF_NAME" == "$tag" ]]; fi
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then [[ "$(git log -1 --format=%s)" == "Release KSK Chat $tag" ]]; fi
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           grep -Fxq " * Version: $version" "$file"
           grep -Fxq "define('KSKCHAT_VER', '$version');" "$file"
           sed -i "s|^ \* Update URI: .*| * Update URI: https://github.com/$GITHUB_REPOSITORY|" "$file"
@@ -26,9 +32,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          asset="ksk-chat-${GITHUB_REF_NAME#v}.zip"
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$asset" --clobber
+          asset="ksk-chat-${RELEASE_TAG#v}.zip"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$asset" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$asset" --verify-tag --generate-notes
+            gh release create "$RELEASE_TAG" "$asset" --target "$GITHUB_SHA" --generate-notes
           fi

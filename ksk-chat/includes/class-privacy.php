@@ -19,7 +19,7 @@ final class KSKChat_Privacy {
                     '<p>When you start a live chat, we store your messages, the page or product you were viewing and, if you give it or are logged in, your email. '
                     . 'A functional cookie (<code>ksk_chat</code>) is set only after you open the chat, so we can show your conversation again. '
                     . 'Chats without an email are deleted after 90 days of inactivity; chats with an email or order are deleted after 12 months. '
-                    . 'If enabled, chat messages are forwarded to our support team through Telegram. You can ask us to export or delete your chat data at support@kicksink.com.</p>'
+                    . 'If enabled, chat messages are forwarded to our support team through Telegram. You can ask us to export or delete your chat data.</p>'
                 ));
             }
         });
