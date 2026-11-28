@@ -68,6 +68,13 @@ final class KSKChat_Telegram_Config {
         if (!preg_match('/^-100[0-9]+$/D', $config['chat'] ?? '')) {
             return new WP_Error('kskchat_tg_chat', 'Enter a Telegram supergroup ID starting with -100.');
         }
+        if (isset($input['add_admins'])) {
+            $extra = $input['add_admins'];
+            if (!is_string($extra) || trim($extra) === '') {
+                return new WP_Error('kskchat_tg_admins', 'Enter at least one new Telegram user ID.');
+            }
+            $config['admins'] = ($config['admins'] ?? '') . ',' . $extra;
+        }
         $admins = preg_split('/[\s,]+/', $config['admins'] ?? '', -1, PREG_SPLIT_NO_EMPTY);
         if (!$admins || array_filter($admins, static fn($id) => !preg_match('/^[1-9][0-9]*$/D', $id))) {
             return new WP_Error('kskchat_tg_admins', 'Enter at least one valid Telegram user ID.');

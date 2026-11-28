@@ -202,7 +202,7 @@ final class KSKChat_Admin {
     }
 
     public static function save_telegram(): void {
-        if (!current_user_can('manage_options') || !check_admin_referer('kskchat_save_telegram', '_kskchat_telegram_nonce')) {
+        if (!current_user_can('manage_options') || !check_admin_referer('kskchat_save_telegram', isset($_POST['_kskchat_add_users_nonce']) ? '_kskchat_add_users_nonce' : '_kskchat_telegram_nonce')) {
             wp_die('Permission denied.');
         }
         $input = wp_unslash($_POST['telegram'] ?? []);
@@ -211,7 +211,7 @@ final class KSKChat_Admin {
             delete_option(KSKChat_Telegram::LAST_ERROR);
         }
         self::telegram_response(is_wp_error($result) ? $result->get_error_message()
-            : 'Telegram settings saved. Register the webhook to receive replies.', is_wp_error($result));
+            : (isset($input['add_admins']) ? 'Allowed user IDs updated.' : 'Telegram settings saved. Register the webhook after setting up or changing bot credentials.'), is_wp_error($result));
     }
 
     public static function webhook(): void {

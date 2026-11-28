@@ -203,7 +203,32 @@ $preview_url = add_query_arg('kskchat', $s['test_key'], home_url('/'));
                 <div class="ksks-section-title"><div><h2>Integrations</h2><p>Connect Telegram and check how message updates are delivered.</p></div></div>
                 <div class="ksks-card ksks-stack">
                     <div class="ksks-card-title"><h3>Telegram</h3><span class="ksks-chip <?php echo $telegram ? 'is-online' : ''; ?>"><?php echo $telegram ? ($telegram_saved ? 'Saved and encrypted' : 'Loaded from wp-config.php') : ($telegram_saved ? 'Re-enter credentials' : 'Not configured'); ?></span></div>
-                    <p class="ksks-hint">Use a dedicated bot in a supergroup with Topics enabled. Grant the bot Manage Topics permission, save the settings, then register the webhook.</p>
+                    <?php if ($telegram) :
+                        $config = KSKChat_Telegram_Config::load();
+                        $ids = preg_split('/[\s,]+/', $config['admins'] ?? '', -1, PREG_SPLIT_NO_EMPTY);
+                        $masked = array_map(static fn($id) => substr($id, 0, min(4, max(0, strlen($id) - 1))) . '••••', $ids);
+                        ?>
+                        <dl class="ksks-diagnostics">
+                            <div><dt>Bot token</dt><dd>••••••••</dd></div>
+                            <div><dt>Telegram group ID</dt><dd>-100••••••</dd></div>
+                            <div><dt>Allowed user IDs</dt><dd><?php echo esc_html(implode(', ', $masked)); ?></dd></div>
+                        </dl>
+                        <details class="ksks-advanced">
+                            <summary>Add users allowed to reply</summary>
+                            <form class="ksks-stack" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                                <?php wp_nonce_field('kskchat_save_telegram', '_kskchat_add_users_nonce', false); ?>
+                                <input type="hidden" name="action" value="kskchat_save_telegram">
+                                <label class="ksks-field">New Telegram user IDs
+                                    <input name="telegram[add_admins]" type="text" required autocomplete="off" placeholder="123456789, 987654321">
+                                    <small>Separate IDs with commas. Existing users keep access.</small>
+                                </label>
+                                <div><button class="ksks-button ksks-primary" <?php disabled(!$telegram_secure); ?>>Add users</button></div>
+                            </form>
+                        </details>
+                        <details class="ksks-advanced"><summary>Edit connection or replace users</summary>
+                    <?php else : ?>
+                        <p class="ksks-hint">Add your bot to a supergroup with Topics enabled and grant it Manage Topics permission. Save the settings below, then register the webhook and send a test message.</p>
+                    <?php endif; ?>
                     <?php if (!$telegram_secure) : ?>
                         <p class="ksks-hint">Saving credentials requires PHP OpenSSL and a valid <code>AUTH_KEY</code> or <code>KSKCHAT_TG_ENCRYPTION_KEY</code> in <code>wp-config.php</code>.</p>
                     <?php elseif ($telegram_saved && !$telegram) : ?>
@@ -219,19 +244,22 @@ $preview_url = add_query_arg('kskchat', $s['test_key'], home_url('/'));
                             <label class="ksks-field">Telegram group ID
                                 <input type="text" name="telegram[chat]" autocomplete="off" placeholder="-100…" spellcheck="false">
                             </label>
-                            <label class="ksks-field">User IDs allowed to reply
+                            <label class="ksks-field"><?php echo $telegram ? 'Replace allowed user IDs' : 'User IDs allowed to reply'; ?>
                                 <input type="text" name="telegram[admins]" autocomplete="off" placeholder="Example: 123456789, 987654321" spellcheck="false">
-                                <small>Separate user IDs with commas.</small>
+                                <small><?php echo $telegram ? 'Enter the complete list to replace it, or leave blank to keep all users.' : 'Separate user IDs with commas.'; ?></small>
                             </label>
+                            <details class="ksks-advanced"><summary>Advanced webhook settings</summary>
                             <label class="ksks-field">Webhook secret
                                 <input type="password" name="telegram[secret]" autocomplete="new-password" placeholder="<?php echo $telegram ? 'Leave blank to keep the current secret' : 'Generated if left blank'; ?>" spellcheck="false">
                             </label>
+                            </details>
                         </div>
                         <?php if ($telegram) : ?>
                             <p class="ksks-hint">Saved values are hidden. Leave a field blank to keep its current value.</p>
                         <?php endif; ?>
                         <div><button type="submit" class="ksks-button ksks-primary" <?php disabled(!$telegram_secure); ?>>Save Telegram settings</button></div>
                     </form>
+                    <?php if ($telegram) : ?></details><?php endif; ?>
                     <form class="ksks-webhook" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                         <?php wp_nonce_field('kskchat_webhook'); ?>
                         <input type="hidden" name="action" value="kskchat_webhook">
