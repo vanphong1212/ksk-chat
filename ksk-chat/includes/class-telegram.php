@@ -126,7 +126,7 @@ final class KSKChat_Telegram {
             $text .= "\n[coupon] " . $meta['coupon']['code'];
         }
         if ($created) {
-            $info = "New chat #{$c['id']}\nPage: " . ($c['first_url'] ?: '-') . "\nEmail: " . ($c['email'] ?: '-')
+            $info = "New chat #{$c['id']}\nPage: " . ($c['first_url'] ?: '-') . "\nName: " . ($c['name'] ?: '-') . "\nEmail: " . ($c['email'] ?: '-') . "\nWhatsApp: " . ($c['whatsapp'] ?: '-')
                 . "\nReply in this topic to answer. /close to close.\nInbox: " . admin_url('admin.php?page=ksk-chat&conv=' . $c['id']);
             $text = mb_substr($info, 0, 1100) . "\n\n" . mb_substr($text, 0, 2850);
         }

@@ -10,7 +10,7 @@
 
   const state = {
     open: false, openedAt: 0, ready: false, loading: false, sending: false, polling: false,
-    conv: 0, version: 0, last: 0, next: 0, timer: 0, quiet: 0, online: true, known: false, cart: null
+    conv: 0, version: 0, last: 0, next: 0, timer: 0, quiet: 0, online: true, needsContact: false, cart: null
   };
 
   function element(tag, className, text) {
@@ -42,7 +42,11 @@
       body: body ? JSON.stringify(body) : undefined
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.message || 'Chat is temporarily unavailable. Please try again.');
+    if (!response.ok) {
+      const error = new Error(data.message || 'Chat is temporarily unavailable. Please try again.');
+      error.code = data.code;
+      throw error;
+    }
     return data;
   }
 
@@ -314,6 +318,8 @@
 
   async function submit(path, data, control, done) {
     if (state.sending) return;
+    const details = state.needsContact ? contactDetails() : {};
+    if (!details) return;
     state.sending = true;
     showNotice();
     updateControls();
@@ -324,9 +330,12 @@
       await waitBeforeSending();
       const pageContext = context();
       const response = await api(path, {
-        ...pageContext, ...data, hp: honeypot.value, t_open: Date.now() - state.openedAt, after: state.next || state.last
+        ...pageContext, ...data, ...details, hp: honeypot.value, t_open: Date.now() - state.openedAt, after: state.next || state.last
       });
       adopt(response, true);
+      state.needsContact = false;
+      contactFields = null;
+      contact.replaceChildren();
       if (pageContext.cart && pageContext.cart === state.cart) {
         state.cart = null;
         share.disabled = false;
@@ -334,6 +343,11 @@
       }
       done();
     } catch (error) {
+      if (error.code === 'kskchat_contact') {
+        state.needsContact = true;
+        showContact();
+        contactFields.name.focus();
+      }
       showNotice(error.message);
     } finally {
       state.sending = false;
@@ -354,54 +368,44 @@
     return [wrapper, input];
   }
 
-  function contactForm(offline) {
-    if (contact.childNodes.length) return;
-    const card = element('form', 'kskc-contact-form');
+  let contactFields;
+  function showContact() {
+    if (contactFields) return;
+    const card = element('section', 'kskc-contact-form');
+    const [nameLabel, name] = field('Name', 'name', 'text', true);
     const [emailLabel, email] = field('Email address', 'email', 'email', true);
+    const [phoneLabel, phone] = field('WhatsApp number', 'whatsapp', 'tel', true);
+    name.autocomplete = 'name';
+    name.maxLength = 100;
     email.autocomplete = 'email';
-    email.maxLength = 254;
-    card.append(
-      element('h3', '', offline ? 'Leave us a message' : 'Get a reply by email'),
-      element('p', '', offline ? 'We’ll reply to the email you provide.' : 'Leave your email so we can reply after you leave.'),
-      emailLabel
-    );
-    if (offline && state.hours) card.append(element('p', 'kskc-hours', state.hours));
-    let name;
-    let text;
-    if (offline) {
-      const [nameLabel, nameInput] = field('Name (optional)', 'name', 'text', false);
-      const [textLabel, textInput] = field('Message', 'message', 'textarea', true);
-      name = nameInput;
-      text = textInput;
-      name.autocomplete = 'name';
-      name.maxLength = 100;
-      text.rows = 3;
-      text.maxLength = 1000;
-      card.append(nameLabel, textLabel);
-    }
-    const action = button('kskc-primary', offline ? 'Send message' : 'Save email', 'submit');
-    const confirmation = element('p', 'kskc-confirmation');
-    confirmation.setAttribute('role', 'status');
-    card.append(action);
-    contact.append(card, confirmation);
-    card.onsubmit = event => {
-      event.preventDefault();
-      if (offline && !text.value.trim()) {
-        showNotice('Please enter a message.');
-        text.focus();
-        return;
-      }
-      const details = offline
-        ? { email: email.value, name: name.value, text: text.value.trim() }
-        : { email: email.value, text: 'My email: ' + email.value };
-      submit(offline ? '/offline' : '/send', details, action, () => {
-        state.known = true;
-        card.remove();
-        confirmation.textContent = offline ? 'Message received. We’ll reply by email.' : 'Email saved.';
-        form.hidden = false;
-        bottom();
-      });
+    email.maxLength = 190;
+    phone.autocomplete = 'tel';
+    phone.maxLength = 40;
+    phone.placeholder = '+1 202 555 0123';
+    const channelLabel = element('label', 'kskc-field', 'Reply via');
+    const channel = element('select');
+    channel.append(new Option('Email', 'email'), new Option('WhatsApp', 'whatsapp'));
+    channelLabel.append(channel);
+    const updateChannel = () => {
+      const whatsapp = channel.value === 'whatsapp';
+      emailLabel.hidden = email.disabled = whatsapp;
+      phoneLabel.hidden = phone.disabled = !whatsapp;
     };
+    channel.onchange = updateChannel;
+    updateChannel();
+    card.append(element('h3', '', 'Contact details'), nameLabel, channelLabel, emailLabel, phoneLabel);
+    contactFields = { name, email, phone, channel };
+    contact.replaceChildren(card);
+  }
+
+  function contactDetails() {
+    showContact();
+    const { name, email, phone, channel } = contactFields;
+    const address = channel.value === 'email' ? email : phone;
+    name.setCustomValidity(name.value.trim() ? '' : 'Enter your name.');
+    phone.setCustomValidity(/^\+[1-9][0-9]{6,14}$/.test(phone.value.trim().replace(/[ ().-]/g, '')) ? '' : 'Include + and your country code.');
+    if (!name.reportValidity() || !address.reportValidity()) return null;
+    return { name: name.value.trim(), [channel.value]: address.value.trim() };
   }
 
   function resizeComposer() {
@@ -428,12 +432,11 @@
     event.preventDefault();
     const draft = message.value;
     if (!draft.trim()) return;
-    submit('/send', { text: draft.trim() }, send, () => {
+    submit(!state.online && !state.conv ? '/offline' : '/send', { text: draft.trim() }, send, () => {
       if (message.value === draft) {
         message.value = '';
         resizeComposer();
       }
-      if (!state.online && !state.known) contactForm(false);
       if (state.open && document.activeElement === document.body) message.focus();
       bottom();
     });
@@ -476,7 +479,9 @@
 
   async function fetchMessages() {
     const id = state.conv;
-    const response = await api('/messages', null, { after: state.next || state.last });
+    const params = { after: state.next || state.last };
+    if (!state.next) params.version = state.version;
+    const response = await api('/messages', null, params);
     if (state.conv !== id || state.sending) return;
     if (response.conv !== id || response.closed) {
       history.replaceChildren();
@@ -516,10 +521,10 @@
       const data = await api('/session', context());
       state.ready = true;
       state.online = !!data.online;
-      state.known = !!data.known;
+      state.needsContact = !!data.needs_contact;
       state.hours = data.hours;
       title.textContent = data.alias || title.textContent;
-      status.textContent = state.online ? 'Online · Chat with our team' : 'Away · Replies by email';
+      status.textContent = state.online ? 'Online · Chat with our team' : 'Away · Leave a message';
       status.classList.toggle('kskc-online', state.online);
       intro.replaceChildren();
       if (!data.msgs?.length && data.greeting) {
@@ -538,10 +543,10 @@
       const offline = !state.online && !state.conv;
       quick.hidden = offline || !questions.childNodes.length;
       quick.open = !state.conv;
-      form.hidden = offline;
+      form.hidden = false;
       share.hidden = !config.cart;
-      if (offline) contactForm(true);
-      else bottom();
+      if (state.needsContact) showContact();
+      bottom();
       if (state.conv) reportPage();
       updateControls();
       schedule();

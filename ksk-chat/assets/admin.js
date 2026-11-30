@@ -269,7 +269,11 @@
   function renderDetails(data) {
     const row = data.conv;
     const details = el('dl');
+    addDetail(details, 'Name', row.name);
     addDetail(details, 'Email', row.email);
+    if (/^\+[1-9][0-9]{6,14}$/.test(row.whatsapp || '')) {
+      addDetail(details, 'WhatsApp', href('https://wa.me/' + row.whatsapp.slice(1), row.whatsapp, 'kskca-detail-link'));
+    }
     addDetail(details, 'Started', fmt(row.created));
     const page = state.context.page || row.first_url;
     if (page) addDetail(details, 'Last page visited', href(page, page.replace(/^https?:\/\/[^/]+/i, '') || '/', 'kskca-detail-link'));
@@ -278,7 +282,7 @@
     const cart = state.context.cart;
     if (cart) addDetail(details, 'Shared cart', cart.items + ' items · ' + cart.total);
     right.replaceChildren(el('h2', '', 'Visitor details'), details);
-    if (row.email && row.channel !== 'offline_form') right.append(emailReply(row));
+    if (row.email) right.append(emailReply(row));
     right.append(el('h3', '', 'Recent orders'));
     for (const order of data.orders) {
       const link = href(order.url, '#' + order.number + ' · ' + order.status, 'kskca-order');
@@ -291,7 +295,7 @@
   function renderHeader(data) {
     const row = data.conv;
     heading.replaceChildren(el('h2', '', row.name || row.email || 'Visitor #' + row.id));
-    heading.append(el('span', 'kskca-muted', '#' + row.id + ' · ' + statusNames[row.status] + (row.channel === 'offline_form' ? ' · Form email' : '')));
+    heading.append(el('span', 'kskca-muted', '#' + row.id + ' · ' + statusNames[row.status] + (row.channel === 'offline_form' ? ' · Offline message' : '')));
     actions.replaceChildren();
     if (row.email && row.channel === 'offline_form') actions.append(emailReply(row));
     for (const [id, label] of Object.entries(statusActions)) {

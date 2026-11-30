@@ -46,7 +46,7 @@
 .kskc *, .kskc *::before, .kskc *::after { box-sizing: border-box; }
 .kskc[hidden], .kskc [hidden] { display: none !important; }
 .kskc :is(p, h2, h3, form) { margin: 0; }
-.kskc :is(button, textarea, input, summary) { font: inherit; letter-spacing: inherit; }
+.kskc :is(button, textarea, input, select, summary) { font: inherit; letter-spacing: inherit; }
 .kskc button {
   appearance: none;
   min-height: 38px;
@@ -167,7 +167,7 @@
 .kskc .kskc-choice:hover:not(:disabled) { background: #ffeab3; }
 .kskc .kskc-notice:not(:empty) { padding: 8px 16px; background: #fff1ee; color: #8d2a1c; font-size: 13px; }
 .kskc .kskc-compose { display: flex; align-items: end; gap: 8px; flex: none; margin: 0; padding: 10px 16px 4px; }
-.kskc :is(input, textarea) {
+.kskc :is(input, textarea, select) {
   display: block;
   width: 100%;
   min-width: 0;
@@ -215,10 +215,10 @@
 .kskc-contact-form p { color: var(--muted); font-size: 13px; }
 .kskc-contact-form .kskc-hours { font-size: 11px; }
 .kskc-field { display: grid; gap: 3px; color: var(--ink); font-size: 12px; font-weight: 650; }
-.kskc-field :is(input, textarea) { font-weight: 400; }
+.kskc-field :is(input, textarea, select) { font-weight: 400; }
 .kskc .kskc-confirmation:not(:empty) { margin-top: 10px; padding: 10px; border-radius: 10px; background: #e6f3e9; color: #24532f; }
 @media (max-width: 520px) {
-  .kskc :is(input, textarea) { font-size: 16px; }
+  .kskc :is(input, textarea, select) { font-size: 16px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .kskc { animation: kskc-enter .18s ease-out; }

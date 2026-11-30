@@ -20,6 +20,7 @@ final class KSKChat_Store {
             visitor_hash CHAR(64) NOT NULL,
             user_id BIGINT UNSIGNED NULL,
             email VARCHAR(190) NULL,
+            whatsapp VARCHAR(16) NULL,
             name VARCHAR(100) NULL,
             status VARCHAR(16) NOT NULL DEFAULT 'open',
             channel VARCHAR(16) NOT NULL DEFAULT 'chat',
@@ -160,7 +161,7 @@ final class KSKChat_Store {
         $anon = max(7, (int) KSKChat_Settings::get('retention_anon_days'));
         $known = max(30, (int) KSKChat_Settings::get('retention_known_days'));
         $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT id FROM $c WHERE (email IS NULL AND user_id IS NULL AND last_msg_at < %s) OR (last_msg_at < %s) LIMIT 500",
+            "SELECT id FROM $c WHERE (email IS NULL AND whatsapp IS NULL AND user_id IS NULL AND last_msg_at < %s) OR (last_msg_at < %s) LIMIT 500",
             gmdate('Y-m-d H:i:s', time() - $anon * DAY_IN_SECONDS),
             gmdate('Y-m-d H:i:s', time() - $known * DAY_IN_SECONDS)
         ));

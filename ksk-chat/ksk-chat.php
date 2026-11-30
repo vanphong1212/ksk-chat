@@ -2,7 +2,7 @@
 /**
  * Plugin Name: KSK Chat
  * Description: Live chat for WordPress and WooCommerce with a customizable widget, a support inbox, Telegram replies, and guest order tracking.
- * Version: 0.4.9
+ * Version: 0.5.0
  * Update URI: https://github.com/vanphong1212/ksk-chat
  * Author: KicksInk
  * Requires PHP: 8.1
@@ -12,11 +12,11 @@
 
 defined('ABSPATH') || exit;
 
-define('KSKCHAT_VER', '0.4.9');
+define('KSKCHAT_VER', '0.5.0');
 define('KSKCHAT_FILE', __FILE__);
 define('KSKCHAT_DIR', plugin_dir_path(__FILE__));
 define('KSKCHAT_URL', plugin_dir_url(__FILE__));
-define('KSKCHAT_DB_VER', '2');
+define('KSKCHAT_DB_VER', '3');
 
 // Tắt khẩn cấp mức 2: define('KSKCHAT_DISABLE', true); trong wp-config.php → plugin không làm gì.
 if (defined('KSKCHAT_DISABLE') && KSKCHAT_DISABLE) {

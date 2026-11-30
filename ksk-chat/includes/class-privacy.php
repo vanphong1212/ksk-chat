@@ -16,10 +16,10 @@ final class KSKChat_Privacy {
         add_action('admin_init', static function () {
             if (function_exists('wp_add_privacy_policy_content')) {
                 wp_add_privacy_policy_content('KSK Chat', wp_kses_post(
-                    '<p>When you start a live chat, we store your messages, the page or product you were viewing and, if you give it or are logged in, your email. '
+                    '<p>When you start a live chat, we store your messages, the page or product you were viewing and, if you give it or are logged in, your name and contact details (email or WhatsApp). '
                     . 'A functional cookie (<code>ksk_chat</code>) is set only after you open the chat, so we can show your conversation again. '
-                    . 'Chats without an email are deleted after 90 days of inactivity; chats with an email or order are deleted after 12 months. '
-                    . 'If enabled, chat messages are forwarded to our support team through Telegram. You can ask us to export or delete your chat data.</p>'
+                    . 'Conversation retention is configured by the site administrator. '
+                    . 'If enabled, chat messages and contact details are forwarded to our support team through Telegram. You can ask us to export or delete your chat data.</p>'
                 ));
             }
         });

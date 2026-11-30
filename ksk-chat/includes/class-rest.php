@@ -174,7 +174,7 @@ final class KSKChat_Rest {
             'alias' => $s['agent_alias'],
             'greeting' => $s['greeting'],
             'quick' => $quick,
-            'known' => $uid > 0 || ($conv && !empty($conv['email'])),
+            'needs_contact' => self::needs_contact($uid, $conv),
         ] + ($conv ? self::message_page((int) $conv['id'], 0, true) : ['v' => 0, 'msgs' => [], 'next' => 0]);
     }
 
@@ -196,6 +196,24 @@ final class KSKChat_Rest {
         return $t;
     }
 
+    private static function needs_contact(int $uid, ?array $conv): bool {
+        return !$uid && (!$conv || empty($conv['name']) || (empty($conv['email']) && empty($conv['whatsapp'])));
+    }
+
+    private static function guest_contact(WP_REST_Request $r) {
+        $name = $r->get_param('name');
+        $email = $r->get_param('email');
+        $phone = $r->get_param('whatsapp');
+        $name = is_string($name) ? self::clean($name, 100) : '';
+        $email = is_string($email) && strlen(trim($email)) <= 190 && is_email(trim($email)) ? trim($email) : null;
+        $phone = is_string($phone) && strlen($phone) <= 40 ? preg_replace('/[ ().-]/', '', trim($phone)) : '';
+        $phone = preg_match('/^\+[1-9][0-9]{6,14}$/D', $phone) ? $phone : null;
+        if ($name === '' || (!$email && !$phone)) {
+            return new WP_Error('kskchat_contact', 'Enter your name and a valid email or WhatsApp number with country code.', ['status' => 400]);
+        }
+        return ['name' => $name] + array_filter(['email' => $email, 'whatsapp' => $phone]);
+    }
+
     public static function send(WP_REST_Request $r) {
         $t = self::guard_post($r, 'send');
         if (is_wp_error($t)) {
@@ -212,20 +230,27 @@ final class KSKChat_Rest {
             return new WP_Error('kskchat_links', 'Please send at most one link per message.', ['status' => 400]);
         }
         $vh = self::vhash($t);
-        $conv = KSKChat_Store::find_open_by_visitor($vh, self::visitor_user_id());
+        $uid = self::visitor_user_id();
+        $conv = KSKChat_Store::find_open_by_visitor($vh, $uid);
+        $details = self::needs_contact($uid, $conv) ? self::guest_contact($r) : [];
+        if (is_wp_error($details)) {
+            return $details;
+        }
+        if ($conv && $details) {
+            KSKChat_Store::update_conv((int) $conv['id'], $details);
+        }
         $ctx = self::ctx($r);
         if (!$conv) {
             $ip = KSKChat_Limit::ip_hash();
             if (!KSKChat_Limit::hit("newconv:$ip", 3, HOUR_IN_SECONDS)) {
                 return new WP_Error('kskchat_rate', 'Too many new chats. Please try again later.', ['status' => 429]);
             }
-            $uid = self::visitor_user_id();
             $email = $uid ? (get_userdata($uid)->user_email ?? null) : null;
             $id = KSKChat_Store::create_conv([
-                'visitor_hash' => $vh, 'user_id' => $uid ?: null, 'email' => $email,
+                'visitor_hash' => $vh, 'user_id' => $uid ?: null,
                 'first_url' => $ctx['page'] ?? null, 'product_id' => $ctx['product']['id'] ?? null,
                 'ip_hash' => $ip, 'consent_at' => KSKChat_Store::now(),
-            ]);
+            ] + $details + ['email' => $email]);
             $conv = KSKChat_Store::get_conv($id);
         }
         if (!$conv) {
@@ -239,12 +264,6 @@ final class KSKChat_Rest {
         if ($quick) { // trả lời mẫu NGUYÊN VĂN theo trang chính sách, kèm link nguồn
             $meta = !empty($quick['src']) ? ['src' => home_url($quick['src'])] : [];
             KSKChat_Store::add_msg($cid, 'bot', $quick['a'], $meta, $s['agent_alias']);
-        } elseif (!$r->get_param('email') && !KSKChat_Hours::is_online() && !$conv['email']) {
-            KSKChat_Store::add_msg($cid, 'system', 'We are offline right now. Leave your email below and we will reply as soon as we are back.');
-        }
-        $email = sanitize_email((string) $r->get_param('email'));
-        if ($email && is_email($email) && !$conv['email']) {
-            KSKChat_Store::update_conv($cid, ['email' => $email]);
         }
         return [
             'conv' => $cid, 'id' => $mid,
@@ -257,6 +276,11 @@ final class KSKChat_Rest {
             return ['conv' => 0, 'msgs' => [], 'v' => 0];
         }
         $cid = (int) $conv['id'];
+        $version = KSKChat_Signal::get($cid);
+        $seen = $r->get_param('version');
+        if (is_scalar($seen) && ctype_digit((string) $seen) && (int) $seen === $version) {
+            return ['conv' => $cid, 'v' => $version, 'msgs' => []];
+        }
         return ['conv' => $cid, 'closed' => $conv['status'] === 'closed']
             + self::message_page($cid, absint($r->get_param('after')), true);
     }
@@ -266,36 +290,43 @@ final class KSKChat_Rest {
         if (is_wp_error($t)) {
             return $t;
         }
-        $email = sanitize_email((string) $r->get_param('email'));
         $text = self::clean((string) $r->get_param('text'));
-        if (!is_email($email) || $text === '') {
-            return new WP_Error('kskchat_form', 'Please enter a valid email and a message.', ['status' => 400]);
+        if ($text === '') {
+            return new WP_Error('kskchat_form', 'Please enter a message.', ['status' => 400]);
         }
         if (!KSKChat_Limit::hit('offline:' . KSKChat_Limit::ip_hash(), 3, HOUR_IN_SECONDS)) {
             return new WP_Error('kskchat_rate', 'Too many messages. Please try again later.', ['status' => 429]);
         }
         $vh = self::vhash($t);
-        $conv = KSKChat_Store::find_open_by_visitor($vh, self::visitor_user_id());
+        $uid = self::visitor_user_id();
+        $conv = KSKChat_Store::find_open_by_visitor($vh, $uid);
+        $details = self::needs_contact($uid, $conv) ? self::guest_contact($r) : [];
+        if (is_wp_error($details)) {
+            return $details;
+        }
+        if ($conv && $details) {
+            KSKChat_Store::update_conv((int) $conv['id'], $details);
+        }
         $ctx = self::ctx($r);
         $cid = $conv ? (int) $conv['id'] : KSKChat_Store::create_conv([
-            'visitor_hash' => $vh, 'user_id' => self::visitor_user_id() ?: null, 'email' => $email, 'name' => self::clean((string) $r->get_param('name'), 100) ?: null,
+            'visitor_hash' => $vh, 'user_id' => $uid ?: null,
             'channel' => 'offline_form', 'first_url' => $ctx['page'] ?? null, 'product_id' => $ctx['product']['id'] ?? null,
             'ip_hash' => KSKChat_Limit::ip_hash(), 'consent_at' => KSKChat_Store::now(),
-        ]);
+        ] + $details + ($uid ? ['email' => (get_userdata($uid)->user_email ?? null)] : []));
         if (!$cid) {
             return self::save_error();
-        }
-        if ($conv && !$conv['email']) {
-            KSKChat_Store::update_conv($cid, ['email' => $email]);
         }
         $mid = KSKChat_Store::add_msg($cid, 'visitor', $text, ['ctx' => $ctx, 'offline' => true]);
         if (!$mid) {
             return self::save_error();
         }
         // Email xác nhận cho khách (không lặp lại nội dung để tránh bị lợi dụng gửi spam).
-        $alias = KSKChat_Settings::get('agent_alias');
-        wp_mail($email, 'We received your message — ' . $alias,
-            "Hi,\n\nThanks for reaching out. We received your message and will reply to this email as soon as we can.\n\n{$alias}\n" . home_url('/'));
+        $email = $details['email'] ?? $conv['email'] ?? ($uid ? (get_userdata($uid)->user_email ?? '') : '');
+        if ($email) {
+            $alias = KSKChat_Settings::get('agent_alias');
+            wp_mail($email, 'We received your message — ' . $alias,
+                "Hi,\n\nThanks for reaching out. We received your message and will reply to this email as soon as we can.\n\n{$alias}\n" . home_url('/'));
+        }
         return ['ok' => true, 'conv' => $cid, 'id' => $mid]
             + self::message_page($cid, absint($r->get_param('after')), true);
     }
@@ -349,7 +380,7 @@ final class KSKChat_Rest {
             }
         }
         return [
-            'conv' => ['id' => (int) $c['id'], 'status' => $c['status'], 'email' => $c['email'], 'name' => $c['name'],
+            'conv' => ['id' => (int) $c['id'], 'status' => $c['status'], 'email' => $c['email'], 'name' => $c['name'], 'whatsapp' => $c['whatsapp'],
                 'first_url' => $c['first_url'], 'channel' => $c['channel'], 'user_id' => (int) $c['user_id'],
                 'created' => mysql2date('c', $c['created_at'] . ' +0000', false)],
             'orders' => $orders, 'sig' => KSKChat_Signal::conv_sig((int) $c['id']),
