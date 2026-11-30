@@ -71,11 +71,11 @@ final class KSKChat_Store {
 
     /* ---------- hội thoại ---------- */
 
-    public static function find_open_by_visitor(string $vhash): ?array {
+    public static function find_open_by_visitor(string $vhash, int $user_id): ?array {
         global $wpdb;
         $row = $wpdb->get_row($wpdb->prepare(
-            'SELECT * FROM ' . self::t('conversations') . " WHERE visitor_hash=%s AND status<>'closed' ORDER BY id DESC LIMIT 1",
-            $vhash
+            'SELECT * FROM ' . self::t('conversations') . " WHERE visitor_hash=%s AND COALESCE(user_id,0)=%d AND status<>'closed' ORDER BY id DESC LIMIT 1",
+            $vhash, $user_id
         ), ARRAY_A);
         return $row ?: null;
     }

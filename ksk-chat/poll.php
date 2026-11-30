@@ -42,7 +42,7 @@ $v = isset($_GET['v']) ? (int) $_GET['v'] : 0;
 if ($c < 0 || strlen($s) !== 32) {
     kskp_out(400);
 }
-$scope = $c === 0 ? 'a:' . gmdate('Ymd') : 'c:' . $c;
+$scope = $c === 0 ? 'a:' . gmdate('Ymd') : 'agent-conversation:' . gmdate('Ymd') . ':' . $c;
 $ok = hash_equals(substr(hash_hmac('sha256', $scope, $cfg['secret']), 0, 32), $s);
 if (!$ok && $c === 0) { // chữ ký agent của hôm qua vẫn nhận (qua nửa đêm UTC)
     $ok = hash_equals(substr(hash_hmac('sha256', 'a:' . gmdate('Ymd', time() - 86400), $cfg['secret']), 0, 32), $s);

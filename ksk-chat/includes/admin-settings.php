@@ -11,7 +11,7 @@ $panels = [
 ];
 $modes = [
     'on' => ['Public', 'All visitors can see the chat button.'],
-    'hidden' => ['Test mode', 'Only authorized staff and visitors with a test link can see the widget.'],
+    'hidden' => ['Test mode', 'Only signed-in users who can manage site settings can use chat.'],
     'off' => ['Off', 'Hide the chat button on your site.'],
 ];
 $days = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 0 => 'Sunday'];
@@ -23,7 +23,7 @@ $telegram_error = get_option(KSKChat_Telegram::LAST_ERROR, []);
 $redis = !empty(KSKChat_Signal::config()['redis']);
 $mode = $s['mode'];
 $mode_label = $modes[$mode][0] ?? $modes['hidden'][0];
-$preview_url = add_query_arg('kskchat', $s['test_key'], home_url('/'));
+$preview_url = home_url('/');
 ?>
 <div class="wrap kskca-wrap ksks" id="ksks">
     <header class="ksks-hero">

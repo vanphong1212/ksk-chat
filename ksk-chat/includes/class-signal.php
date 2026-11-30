@@ -84,7 +84,7 @@ final class KSKChat_Signal {
 
     /** Chữ ký poll cho hội thoại của khách. */
     public static function conv_sig(int $conv): string {
-        return self::sig('c:' . $conv);
+        return self::sig('agent-conversation:' . gmdate('Ymd') . ':' . $conv);
     }
 
     /** Chữ ký poll inbox cho agent (theo ngày, đổi mỗi ngày). */

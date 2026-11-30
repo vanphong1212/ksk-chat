@@ -10,7 +10,7 @@
 
   const state = {
     open: false, openedAt: 0, ready: false, loading: false, sending: false, polling: false,
-    conv: 0, sig: '', version: 0, last: 0, next: 0, timer: 0, quiet: 0, online: true, known: false, cart: null
+    conv: 0, version: 0, last: 0, next: 0, timer: 0, quiet: 0, online: true, known: false, cart: null
   };
 
   function element(tag, className, text) {
@@ -35,6 +35,7 @@
     }
     Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
     const headers = { 'X-KSK-Chat': '1', Accept: 'application/json' };
+    if (config.nonce) headers['X-WP-Nonce'] = config.nonce;
     if (body) headers['Content-Type'] = 'application/json';
     const response = await fetch(url, {
       method: body ? 'POST' : 'GET', credentials: 'same-origin', headers,
@@ -301,7 +302,6 @@
       state.last = 0;
     }
     state.conv = data.conv;
-    state.sig = data.sig;
     state.version = data.v;
     state.next = data.next || 0;
     state.quiet = 0;
@@ -479,6 +479,8 @@
     const response = await api('/messages', null, { after: state.next || state.last });
     if (state.conv !== id || state.sending) return;
     if (response.conv !== id || response.closed) {
+      history.replaceChildren();
+      state.last = 0;
       state.conv = 0;
       state.next = 0;
       history.append(element('p', 'kskc-ended', 'This conversation has ended. Send a message to start a new one.'));
@@ -488,24 +490,14 @@
     addMessages(response.msgs);
     state.version = response.v;
     state.next = response.next || 0;
-    if (response.msgs?.length) state.quiet = 0;
+    state.quiet = response.msgs?.length ? 0 : state.quiet + delay() / 1000;
   }
 
   async function poll() {
     if (!state.open || !state.conv || state.sending || state.polling) return;
     state.polling = true;
     try {
-      if (state.next) {
-        await fetchMessages();
-        return;
-      }
-      const id = state.conv;
-      const url = new URL(config.poll, location.href);
-      url.search = new URLSearchParams({ c: id, s: state.sig, v: state.version });
-      const response = await fetch(url, { credentials: 'omit', cache: 'no-store' });
-      if (!state.open || id !== state.conv) return;
-      if (response.ok && response.status !== 204) await fetchMessages();
-      else state.quiet += delay() / 1000;
+      await fetchMessages();
     } catch {
       state.quiet += delay() / 1000;
     } finally {

@@ -7,16 +7,17 @@ defined('ABSPATH') || exit;
 final class KSKChat_Front {
 
     public static function init(): void {
+        add_action('template_redirect', static function () {
+            if (KSKChat_Settings::get('mode') === 'hidden' && current_user_can('manage_options')) {
+                nocache_headers();
+            }
+        });
         add_action('wp_footer', [__CLASS__, 'button'], 50);
     }
 
-    /**
-     * Quyết định Ở SERVER (ADMIN 25/11): chế độ Ẩn → khách thường nhận 0 byte; chỉ in cho admin/agent (FlyingPress không cache
-     * người đăng nhập) hoặc khi URL có ?kskchat=<test_key>. Trang checkout/cart/tài khoản/đơn hàng: không in gì ở mọi chế độ.
-     */
     public static function visible(): bool {
         $s = KSKChat_Settings::all();
-        if ($s['mode'] === 'off' || is_admin() || wp_doing_ajax() || (defined('REST_REQUEST') && REST_REQUEST)) {
+        if (!KSKChat_Settings::visitor_access($s['mode']) || is_admin() || wp_doing_ajax() || (defined('REST_REQUEST') && REST_REQUEST)) {
             return false;
         }
         if ((function_exists('is_checkout') && is_checkout()) || (function_exists('is_cart') && is_cart())
@@ -29,12 +30,6 @@ final class KSKChat_Front {
             if ($ex !== '' && strpos($path, $ex) === 0) {
                 return false;
             }
-        }
-        if ($s['mode'] === 'hidden') {
-            $agent = current_user_can('ksk_chat_agent') || current_user_can('manage_woocommerce');
-            $test = isset($_GET['kskchat']) && is_string($_GET['kskchat'])
-                && hash_equals((string) $s['test_key'], wp_unslash($_GET['kskchat']));
-            return $agent || $test;
         }
         return true;
     }
@@ -57,9 +52,13 @@ final class KSKChat_Front {
             'idle' => !empty($s['preload_idle']) && !$static, 'pid' => $pid,
             'title' => $s['agent_alias'], 'privacy' => get_privacy_policy_url(),
             'cart' => class_exists('WooCommerce') ? rest_url('wc/store/v1/cart') : '',
-            'rest' => esc_url_raw(rest_url(KSKChat_Rest::NS)), 'poll' => KSKCHAT_URL . 'poll.php',
+            'rest' => esc_url_raw(rest_url(KSKChat_Rest::NS)),
             'js' => KSKCHAT_URL . 'assets/widget.js?v=' . KSKCHAT_VER, 'css' => KSKCHAT_URL . 'assets/widget.css?v=' . KSKCHAT_VER,
         ];
+        if ($s['mode'] === 'hidden') {
+            $cfg['nonce'] = wp_create_nonce('wp_rest');
+
+        }
         $layouts = array_map(static fn($device) => $appearance[$device]['layout'], KSKChat_Appearance::DEVICES);
         if ($layouts !== ['fullscreen', 'compact', 'compact']) {
             $cfg['layout'] = $layouts;

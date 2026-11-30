@@ -8,7 +8,7 @@ Requires WordPress 6.4 or later and PHP 8.1 or later. WooCommerce enables the ca
 
 1. Open the [latest release](https://github.com/vanphong1212/ksk-chat/releases/latest) and download the attached `ksk-chat-VERSION.zip` under **Assets**. GitHub's **Source code** archives are for developers.
 2. In WordPress, open **Plugins → Add New → Upload Plugin**, upload the ZIP, and activate **KSK Chat**.
-3. Open the chat settings. New installations start in hidden mode. Preview the widget, then switch visibility on when you are ready for visitors.
+3. Open the chat settings. New installations start in hidden mode. Preview it while signed in with permission to manage site settings. Switch to Public when you are ready to accept visitors.
 
 ## Set up the widget
 

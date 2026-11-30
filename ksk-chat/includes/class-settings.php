@@ -9,7 +9,6 @@ final class KSKChat_Settings {
         return [
             // 'off' = tắt hẳn widget; 'hidden' = chỉ admin hoặc cookie test thấy; 'on' = mọi khách.
             'mode'            => 'hidden',
-            'test_key'        => 'test',          // ?kskchat=test → đặt cookie kskchat_test để thấy widget ở chế độ ẩn
             'timezone'        => wp_timezone_string(),
             // Giờ trực theo trang Contact (Mon-Fri 08:30-17:30, Sat-Sun 10:00-16:00). 0 = Chủ nhật.
             'hours'           => [
@@ -30,6 +29,10 @@ final class KSKChat_Settings {
             'quick' => [],
             'quick_verified' => '',
         ];
+    }
+
+    public static function visitor_access(string $mode): bool {
+        return $mode === 'on' || ($mode === 'hidden' && current_user_can('manage_options'));
     }
 
     public static function all(): array {
