@@ -76,12 +76,15 @@ w.then(function(){text(name);b.removeAttribute('aria-busy');if(open)window.KSKC_
 b.onclick=function(){if(window.KSKC_toggle)window.KSKC_toggle();else load(true)};
 function openFromHash(){if(location.hash==='#ksk-chat')load(true)}
 d.addEventListener('click',function(event){
-    if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-    var link=event.target.closest('a[href="#ksk-chat"]');
-    if(!link||link.hasAttribute('download')||(link.target&&link.target!=='_self'))return;
+    if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    var link=event.target.closest?.('a[href]');
+    if(!link||link.hash!=='#ksk-chat'||link.hasAttribute('download'))return;
+    if(link.getAttribute('href')!=='#ksk-chat'&&
+        (link.origin!==location.origin||link.pathname!==location.pathname||link.search!==location.search))return;
     event.preventDefault();
+    event.stopPropagation();
     load(true);
-});
+},true);
 addEventListener('hashchange',openFromHash);
 if(c.idle){var go=function(){setTimeout(function(){if(window.requestIdleCallback)requestIdleCallback(function(){load(false)});else load(false)},5000)};if(d.readyState==='complete')go();else addEventListener('load',go,{once:true})}
 if(/(?:^|;\s*)kskchat_open=1(?:;|$)/.test(d.cookie))load(true);

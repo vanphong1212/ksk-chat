@@ -16,7 +16,7 @@ Choose the support name, greeting, appearance, and layout for mobile, tablet, an
 
 ### Open chat from your own button
 
-Put `#ksk-chat` in the **Link** field of a button or menu item on the same page. To point to chat from another page, use the destination URL followed by `#ksk-chat`, for example `https://example.com/contact/#ksk-chat`. Choose a destination where the widget is enabled. The link follows the same visibility settings as the floating launcher and loads the widget on demand.
+Put `#ksk-chat` in the **Link** field of a button or menu item on the same page. A regular click opens the widget in the current tab, even if the button is set to open in a new tab. To point to chat from another page, use the destination URL followed by `#ksk-chat`, for example `https://example.com/contact/#ksk-chat`. Choose a destination where the widget is enabled. The link follows the same visibility settings as the floating launcher and loads the widget on demand.
 
 ### Visitor and agent workflows
 
@@ -59,6 +59,7 @@ For maintainers, keep the plugin header version and `KSKCHAT_VER` in `ksk-chat/k
 
 | Version | Changes |
 | --- | --- |
+| 0.5.2 | Added the installed version to Chat settings and kept same-page chat links in the current tab. |
 | 0.5.1 | Added `#ksk-chat` for buttons, menu links, and direct links that open the widget. |
 | 0.5.0 | Added guest contact collection with email or WhatsApp, agent contact links, and a lighter check when there are no new messages. |
 | 0.4.9 | Restricted Test mode to site managers and enforced ownership for account-linked conversations. |

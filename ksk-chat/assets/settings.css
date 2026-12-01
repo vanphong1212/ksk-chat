@@ -337,3 +337,11 @@
   .ksks-appearance-brand label:last-child { grid-column: 1 / -1; }
   .ksks-appearance-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.ksks-version {
+  padding: 2px 7px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

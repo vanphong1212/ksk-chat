@@ -28,7 +28,7 @@ $preview_url = home_url('/');
 <div class="wrap kskca-wrap ksks" id="ksks">
     <header class="ksks-hero">
         <div class="ksks-hero-copy">
-            <span class="ksks-brand"><span class="dashicons dashicons-format-chat" aria-hidden="true"></span> KSK Chat</span>
+            <span class="ksks-brand"><span class="dashicons dashicons-format-chat" aria-hidden="true"></span> KSK Chat <span class="ksks-version">v<?php echo esc_html(KSKCHAT_VER); ?></span></span>
             <h1>Chat settings</h1>
         </div>
         <a class="ksks-button ksks-hero-link" href="<?php echo esc_url(admin_url('admin.php?page=ksk-chat')); ?>">Open inbox <span aria-hidden="true">↗</span></a>
