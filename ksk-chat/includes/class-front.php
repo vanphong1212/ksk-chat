@@ -70,12 +70,22 @@ final class KSKChat_Front {
 window.KSKC=c;b.style.display='flex';
 function text(t){label.textContent=t;b.setAttribute('aria-label',t)}
 function asset(tag,url,key){return new Promise(function(ok,fail){var e=d.createElement(tag);if(tag==='link')e.rel='stylesheet';e[key]=url;e.onload=ok;e.onerror=function(){e.remove();fail()};d.head.appendChild(e)})}
-function load(open){if(w&&window.KSKC_toggle){if(open)window.KSKC_toggle();return}if(open){text('Opening…');b.setAttribute('aria-busy','true')}
+function load(open){if(window.KSKC_open){if(open)window.KSKC_open();return}if(open){text('Opening…');b.setAttribute('aria-busy','true')}
 if(!p)p=asset('link',c.css,'href');if(!w)w=p.then(function(){return asset('script',c.js,'src')},function(){p=null;throw 0});
 w.then(function(){text(name);b.removeAttribute('aria-busy');if(open)window.KSKC_open()},function(){w=null;text(open?'Retry chat':name);b.removeAttribute('aria-busy')})}
-b.onclick=function(){load(true)};
+b.onclick=function(){if(window.KSKC_toggle)window.KSKC_toggle();else load(true)};
+function openFromHash(){if(location.hash==='#ksk-chat')load(true)}
+d.addEventListener('click',function(event){
+    if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    var link=event.target.closest('a[href="#ksk-chat"]');
+    if(!link||link.hasAttribute('download')||(link.target&&link.target!=='_self'))return;
+    event.preventDefault();
+    load(true);
+});
+addEventListener('hashchange',openFromHash);
 if(c.idle){var go=function(){setTimeout(function(){if(window.requestIdleCallback)requestIdleCallback(function(){load(false)});else load(false)},5000)};if(d.readyState==='complete')go();else addEventListener('load',go,{once:true})}
 if(/(?:^|;\s*)kskchat_open=1(?:;|$)/.test(d.cookie))load(true);
+else openFromHash();
 })(<?php echo wp_json_encode($cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>);</script>
         <?php
     }

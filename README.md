@@ -14,11 +14,24 @@ Requires WordPress 6.4 or later and PHP 8.1 or later. WooCommerce enables the ca
 
 Choose the support name, greeting, appearance, and layout for mobile, tablet, and desktop. Set your support hours and time zone, confirm the notification address, and add quick answers that reflect your store's policies. Fresh installations use the WordPress site name, time zone, and administrator email as defaults.
 
+### Open chat from your own button
+
+Put `#ksk-chat` in the **Link** field of a button or menu item on the same page. To point to chat from another page, use the destination URL followed by `#ksk-chat`, for example `https://example.com/contact/#ksk-chat`. Choose a destination where the widget is enabled. The link follows the same visibility settings as the floating launcher and loads the widget on demand.
+
+### Visitor and agent workflows
+
+- Guests enter their name and choose email or WhatsApp when sending their first message. For WhatsApp, include the international country code. Signed-in visitors can send immediately.
+- Agents can view visitor contact details in the WordPress inbox and use the WhatsApp link to reply externally. When Telegram forwarding is enabled, the new conversation summary includes the contact details.
+- In Test mode, only signed-in users with permission to manage site settings can view or use chat. Public mode accepts guests. Conversations linked to a WordPress account require the original signed-in account and the existing chat cookie to resume.
+- Use **Data & email** to manage unread-message notifications and retention. When there are no new messages, polling checks access and skips loading the message list.
+
 ## Reply from Telegram
 
 1. Create a dedicated bot with BotFather. Add it to a Telegram supergroup with Topics enabled and grant it permission to manage topics.
-2. Open **Integrations** in the chat settings. Enter the bot token, group ID, IDs of the agents allowed to reply, and webhook secret. Save the configuration and register the webhook. Your site must be reachable from Telegram over HTTPS.
+2. Open **Integrations** in the chat settings. Enter the bot token, group ID, IDs of the agents allowed to reply, and any optional webhook secret under **Advanced webhook settings**. The plugin generates a secret when the field is empty. Save the configuration and register the webhook. Your site must be reachable from Telegram over HTTPS.
 3. Run the outbound test, then send a visitor message from the widget. Reply inside that conversation's Telegram topic and check the widget for the reply.
+
+After saving, the bot token, group ID, and allowed user IDs are masked. Use **Add users allowed to reply** to grant access without re-entering the current list. Use **Edit connection or replace users** to replace credentials or revoke access by submitting the remaining IDs.
 
 Review message retention and the site's privacy notice before routing visitor messages to a third-party service.
 
@@ -40,3 +53,30 @@ add_filter('kskchat_public_order_number', static function ($number, $order) {
 A release ZIP includes the repository address used by the WordPress updater. Once installed, open **Dashboard → Updates → Check again** to check for a newer release.
 
 For maintainers, keep the plugin header version and `KSKCHAT_VER` in `ksk-chat/ksk-chat.php` in sync. To publish, push a commit to `main` with the exact subject `Release KSK Chat vX.Y.Z`, substituting the new version, or push the matching version tag. GitHub Actions packages the plugin directory and attaches the installable ZIP to the release. Confirm the release is marked **Latest** and its versioned ZIP is available before announcing the update.
+
+
+## Release history
+
+| Version | Changes |
+| --- | --- |
+| 0.5.1 | Added `#ksk-chat` for buttons, menu links, and direct links that open the widget. |
+| 0.5.0 | Added guest contact collection with email or WhatsApp, agent contact links, and a lighter check when there are no new messages. |
+| 0.4.9 | Restricted Test mode to site managers and enforced ownership for account-linked conversations. |
+| 0.4.8 | Added masked Telegram credentials and separate controls for adding or replacing allowed user IDs. |
+| 0.4.7 | Translated the admin interface, inbox, settings feedback, and Telegram setup to English. |
+| 0.4.6 | Added the KSK Chat icon for WordPress admin and update screens. |
+| 0.4.5 | Simplified branding and switched fresh installs to site-specific WordPress defaults. |
+| 0.4.4 | Generalized custom order number lookup and added the `kskchat_public_order_number` filter. |
+| 0.4.3 | Enabled release packages to carry their GitHub update location. |
+| 0.4.2 | Added direct integration with WebToffee's order tracking hook. |
+| 0.4.1 | Accepted formatted order numbers and added GitHub release update support. |
+| 0.4.0 | Added guest order tracking with email verification. |
+| 0.3.0 | Added per-device widget layouts and appearance settings. |
+| 0.2.4 | Added a Telegram outbound test and forwarding diagnostics. |
+| 0.2.3 | Refined the storefront chat composer and layout. |
+| 0.2.2 | Added encrypted Telegram settings and the Ho Chi Minh City time zone shortcut. |
+| 0.2.1 | Redesigned the settings interface. |
+| 0.2.0 | Updated the widget, agent inbox, and conversation handling. |
+| 0.1.0–0.1.1 | Initial WordPress widget, agent inbox, and Telegram bridge releases. |
+
+See [GitHub Releases](https://github.com/vanphong1212/ksk-chat/releases) for published packages.
