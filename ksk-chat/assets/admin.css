@@ -174,7 +174,14 @@
 }
 
 .kskca-composer { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: end; gap: 8px; }
-.kskca .kskca-attach { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
+.kskca-composer .kskca-attach {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 11px;
+}
 .kskca-photo-selection { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .kskca-photo-name { min-width: 0; overflow-wrap: anywhere; }
 .kskca-paperclip {
