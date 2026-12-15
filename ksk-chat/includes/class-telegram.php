@@ -142,7 +142,7 @@ final class KSKChat_Telegram {
                 . "\nReply in this topic to answer. /close to close.\nInbox: " . admin_url('admin.php?page=ksk-chat&conv=' . $c['id']);
             $text = mb_substr($info, 0, 1100) . "\n\n" . mb_substr($text, 0, 2850);
         }
-        if ($sender === 'visitor' && !empty($meta['image'])) {
+        if (!empty($meta['image'])) {
             $photo = KSKChat_Images::read($conv, $meta['image']);
             $inline = intdiv(strlen(mb_convert_encoding($text, 'UTF-16LE', 'UTF-8')), 2) <= 1024;
             $result = is_string($photo) ? self::call('sendPhoto', [

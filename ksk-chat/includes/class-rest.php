@@ -78,7 +78,7 @@ final class KSKChat_Rest {
         return $served;
     }
 
-    private static function add_visitor_message(WP_REST_Request $r, int $cid, string $text, array $meta) {
+    private static function add_message(WP_REST_Request $r, int $cid, string $sender, string $text, array $meta, ?string $alias = null) {
         $file = $r->get_file_params()['image'] ?? null;
         if ($file !== null) {
             $image = KSKChat_Images::save($cid, $file);
@@ -87,7 +87,7 @@ final class KSKChat_Rest {
             }
             $meta['image'] = $image;
         }
-        $id = KSKChat_Store::add_msg($cid, 'visitor', $text ?: 'Photo attachment', $meta);
+        $id = KSKChat_Store::add_msg($cid, $sender, $text === '' && isset($image) ? 'Photo attachment' : $text, $meta, $alias);
         if (!$id && isset($image)) {
             KSKChat_Images::remove($cid, $image);
         }
@@ -307,7 +307,7 @@ final class KSKChat_Rest {
             return self::save_error();
         }
         $cid = (int) $conv['id'];
-        $mid = self::add_visitor_message($r, $cid, $body, ['ctx' => $ctx]);
+        $mid = self::add_message($r, $cid, 'visitor', $body, ['ctx' => $ctx]);
         if (is_wp_error($mid)) {
             return $mid;
         }
@@ -366,7 +366,7 @@ final class KSKChat_Rest {
         if (!$cid) {
             return self::save_error();
         }
-        $mid = self::add_visitor_message($r, $cid, $text, ['ctx' => $ctx, 'offline' => true]);
+        $mid = self::add_message($r, $cid, 'visitor', $text, ['ctx' => $ctx, 'offline' => true]);
         if (is_wp_error($mid)) {
             return $mid;
         }
@@ -459,13 +459,13 @@ final class KSKChat_Rest {
             }
             $meta['coupon'] = $ok;
         }
-        if ($text === '' && !$meta) {
+        if ($text === '' && !$meta && empty($r->get_file_params()['image'])) {
             return new WP_Error('kskchat_empty', 'Empty', ['status' => 400]);
         }
         $alias = KSKChat_Settings::get('agent_alias');
-        $id = KSKChat_Store::add_msg($cid, 'agent', $text, $meta, $alias);
-        if (!$id) {
-            return new WP_Error('kskchat_save', 'Could not save the message. Please try again.', ['status' => 503]);
+        $id = self::add_message($r, $cid, 'agent', $text, $meta, $alias);
+        if (is_wp_error($id)) {
+            return $id;
         }
         if ($c['status'] === 'closed') {
             KSKChat_Store::update_conv($cid, ['status' => 'open', 'closed_at' => null]);
