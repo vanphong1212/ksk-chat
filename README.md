@@ -50,7 +50,7 @@ add_filter('kskchat_public_order_number', static function ($number, $order) {
 
 ## Chat photos and data removal
 
-Visitors can attach one JPEG, PNG, or WebP image per message, up to 5 MB and 20 megapixels. WordPress scales the image to fit within 1280 × 1280 pixels and saves a compressed JPEG. Image processing requires a WordPress-compatible image editor and PHP OpenSSL. Images are encrypted in a dedicated directory and served only to the visitor authorized for the conversation or to WordPress inbox agents. Telegram receives a link to the Inbox when a visitor includes an image. Agents can send a photo with an optional caption from the Telegram topic for that conversation. The optimized copy appears in the website widget and WordPress Inbox.
+Visitors can attach one JPEG, PNG, or WebP image per message, up to 5 MB and 20 megapixels. WordPress scales the image to fit within 1280 × 1280 pixels and saves a compressed JPEG. Image processing requires a WordPress-compatible image editor and PHP OpenSSL. Images are encrypted in a dedicated directory and served only to the visitor authorized for the conversation or to WordPress inbox agents. When Telegram forwarding is enabled, the optimized visitor photo appears in the conversation topic. If photo delivery fails, the bot sends an Inbox link when it can. Agents can send a photo with an optional caption from the Telegram topic for that conversation. The optimized copy appears in the website widget and WordPress Inbox.
 
 Deleting a conversation through retention cleanup or the WordPress privacy eraser also removes its images. **Deleting KSK Chat from WordPress permanently removes its conversation tables, stored images, and settings.** Deactivation alone keeps data. This cleanup covers data stored by the plugin on your WordPress site.
 
@@ -65,6 +65,7 @@ For maintainers, keep the plugin header version and `KSKCHAT_VER` in `ksk-chat/k
 
 | Version | Changes |
 | --- | --- |
+| 0.5.6 | Forwarded visitor photos directly to their Telegram topic and removed an empty card from Data & email. |
 | 0.5.5 | Moved photo attachment to a compact composer button and made message links visibly underlined. |
 | 0.5.4 | Added photo replies from Telegram to the website chat and WordPress Inbox. |
 | 0.5.3 | Added private photo attachments, image compression, and removal of stored chat data and images on uninstall. |
