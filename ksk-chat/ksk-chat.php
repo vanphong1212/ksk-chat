@@ -2,7 +2,7 @@
 /**
  * Plugin Name: KSK Chat
  * Description: Live chat for WordPress and WooCommerce with a customizable widget, a support inbox, Telegram replies, and guest order tracking.
- * Version: 0.5.2
+ * Version: 0.5.4
  * Update URI: https://github.com/vanphong1212/ksk-chat
  * Author: KicksInk
  * Requires PHP: 8.1
@@ -12,7 +12,7 @@
 
 defined('ABSPATH') || exit;
 
-define('KSKCHAT_VER', '0.5.2');
+define('KSKCHAT_VER', '0.5.4');
 define('KSKCHAT_FILE', __FILE__);
 define('KSKCHAT_DIR', plugin_dir_path(__FILE__));
 define('KSKCHAT_URL', plugin_dir_url(__FILE__));
@@ -28,6 +28,7 @@ require_once KSKCHAT_DIR . 'includes/class-settings.php';
 require_once KSKCHAT_DIR . 'includes/class-appearance.php';
 require_once KSKCHAT_DIR . 'includes/class-store.php';
 require_once KSKCHAT_DIR . 'includes/class-signal.php';
+require_once KSKCHAT_DIR . 'includes/class-images.php';
 require_once KSKCHAT_DIR . 'includes/class-limit.php';
 require_once KSKCHAT_DIR . 'includes/class-hours.php';
 require_once KSKCHAT_DIR . 'includes/class-order-lookup.php';
