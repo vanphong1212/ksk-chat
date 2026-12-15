@@ -27,10 +27,22 @@ final class KSKChat_Telegram {
         add_action('kskchat_message_added', [__CLASS__, 'forward'], 10, 5);
     }
 
-    private static function call(string $method, array $args) {
+    private static function call(string $method, array $args, ?string $photo = null) {
+        $type = 'application/json';
+        $body = wp_json_encode($args);
+        if ($photo !== null) {
+            $boundary = 'kskchat-' . bin2hex(random_bytes(16));
+            $type = 'multipart/form-data; boundary=' . $boundary;
+            $body = '';
+            foreach ($args as $key => $value) {
+                $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"$key\"\r\n\r\n$value\r\n";
+            }
+            $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"chat-photo.jpg\"\r\n"
+                . "Content-Type: image/jpeg\r\n\r\n" . $photo . "\r\n--$boundary--\r\n";
+        }
         $r = wp_remote_post('https://api.telegram.org/bot' . self::config()['token'] . '/' . $method, [
             'timeout' => 6, 'redirection' => 0,
-            'headers' => ['Content-Type' => 'application/json'], 'body' => wp_json_encode($args),
+            'headers' => ['Content-Type' => $type], 'body' => $body,
         ]);
         if (is_wp_error($r)) {
             return new WP_Error('kskchat_telegram_http', 'WordPress could not reach the Telegram Bot API.');
@@ -116,10 +128,6 @@ final class KSKChat_Telegram {
         }
         $prefix = ['visitor' => '👤 ', 'agent' => '↪ (WP) ', 'bot' => '🤖 ', 'system' => 'ℹ️ '][$sender] ?? '';
         $text = $prefix . $body;
-        if (!empty($meta['image'])) {
-            $text = "Photo attachment in WordPress Inbox: " . admin_url('admin.php?page=ksk-chat&conv=' . $conv)
-                . "\n" . $text;
-        }
         if (!empty($meta['ctx']['product']['name'])) {
             $text .= "\n— viewing: " . $meta['ctx']['product']['name'];
         }
@@ -133,6 +141,26 @@ final class KSKChat_Telegram {
             $info = "New chat #{$c['id']}\nPage: " . ($c['first_url'] ?: '-') . "\nName: " . ($c['name'] ?: '-') . "\nEmail: " . ($c['email'] ?: '-') . "\nWhatsApp: " . ($c['whatsapp'] ?: '-')
                 . "\nReply in this topic to answer. /close to close.\nInbox: " . admin_url('admin.php?page=ksk-chat&conv=' . $c['id']);
             $text = mb_substr($info, 0, 1100) . "\n\n" . mb_substr($text, 0, 2850);
+        }
+        if ($sender === 'visitor' && !empty($meta['image'])) {
+            $photo = KSKChat_Images::read($conv, $meta['image']);
+            $inline = intdiv(strlen(mb_convert_encoding($text, 'UTF-16LE', 'UTF-8')), 2) <= 1024;
+            $result = is_string($photo) ? self::call('sendPhoto', [
+                'chat_id' => self::config()['chat'],
+                'message_thread_id' => $tid,
+                'caption' => $inline ? $text : 'Photo attachment',
+            ], $photo) : new WP_Error('kskchat_telegram_photo', 'Could not read the saved chat photo.');
+            if (!is_wp_error($result) && !empty($result['message_id'])) {
+                if ($inline) {
+                    return;
+                }
+            } else {
+                $error = is_wp_error($result) ? $result : new WP_Error('kskchat_telegram_photo', 'Telegram did not confirm photo delivery.');
+                self::record_failure($conv, 'Send photo to topic', $error);
+                self::send_to_topic($tid, "Photo available in WordPress Inbox: "
+                    . admin_url('admin.php?page=ksk-chat&conv=' . $conv) . "\n\n" . mb_substr($text, 0, 3600));
+                return;
+            }
         }
         $result = self::send_to_topic($tid, mb_substr($text, 0, 4000));
         if (is_wp_error($result)) {

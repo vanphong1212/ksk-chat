@@ -188,13 +188,11 @@ $preview_url = home_url('/');
                             <label class="ksks-field">Anonymous visitors (days)
                                 <input name="retention_anon_days" type="number" min="7" step="1" required value="<?php echo (int) $s['retention_anon_days']; ?>">
                             </label>
-                            <label class="ksks-field">Visitors with an email or order (days)
+                            <label class="ksks-field">Signed-in visitors or visitors with contact details (days)
                                 <input name="retention_known_days" type="number" min="30" step="1" required value="<?php echo (int) $s['retention_known_days']; ?>">
                             </label>
                         </div>
                         <p class="ksks-hint">Deleting KSK Chat removes its conversations, photos, and settings from this site.</p>
-                    </div>
-                    <div class="ksks-card ksks-danger">
                     </div>
                 </section>
             </form>
