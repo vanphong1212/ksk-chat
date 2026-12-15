@@ -65,6 +65,7 @@ For maintainers, keep the plugin header version and `KSKCHAT_VER` in `ksk-chat/k
 
 | Version | Changes |
 | --- | --- |
+| 0.5.5 | Moved photo attachment to a compact composer button and made message links visibly underlined. |
 | 0.5.4 | Added photo replies from Telegram to the website chat and WordPress Inbox. |
 | 0.5.3 | Added private photo attachments, image compression, and removal of stored chat data and images on uninstall. |
 | 0.5.2 | Added the installed version to Chat settings and kept same-page chat links in the current tab. |
