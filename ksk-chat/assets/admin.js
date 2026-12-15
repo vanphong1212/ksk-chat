@@ -240,6 +240,19 @@
       const bubble = el('article', 'kskca-message kskca-' + kind);
       bubble.append(el('div', 'kskca-meta', author + ' · ' + fmt(msg.at)));
       if (msg.text) bubble.append(el('div', 'kskca-message-text', msg.text));
+      if (msg.image) {
+        const url = new URL(msg.image, location.href);
+        url.searchParams.set('_wpnonce', config.nonce);
+        const preview = href(url.href, '', 'kskca-attachment');
+        const image = el('img');
+        image.alt = 'Photo attachment';
+        image.loading = 'lazy';
+        image.src = url.href;
+        image.style.maxWidth = 'min(100%, 320px)';
+        image.style.maxHeight = '240px';
+        preview.append(image);
+        bubble.append(preview);
+      }
       if (msg.card) bubble.append(href(msg.card.url, msg.card.name + ' · ' + msg.card.price, 'kskca-attachment'));
       if (msg.coupon) bubble.append(el('span', 'kskca-attachment', 'Code ' + msg.coupon.code));
       if (msg.ctx?.page) {

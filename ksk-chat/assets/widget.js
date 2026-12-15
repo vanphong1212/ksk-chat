@@ -36,10 +36,11 @@
     Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
     const headers = { 'X-KSK-Chat': '1', Accept: 'application/json' };
     if (config.nonce) headers['X-WP-Nonce'] = config.nonce;
-    if (body) headers['Content-Type'] = 'application/json';
+    const multipart = body instanceof FormData;
+    if (body && !multipart) headers['Content-Type'] = 'application/json';
     const response = await fetch(url, {
       method: body ? 'POST' : 'GET', credentials: 'same-origin', headers,
-      body: body ? JSON.stringify(body) : undefined
+      body: multipart ? body : body ? JSON.stringify(body) : undefined
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -104,7 +105,30 @@
   message.placeholder = 'Write a message…';
   message.setAttribute('aria-label', 'Message');
   const send = button('kskc-primary', 'Send', 'submit');
-  form.append(message, send);
+  const photo = element('input');
+  photo.type = 'file';
+  photo.accept = 'image/jpeg,image/png,image/webp';
+  photo.hidden = true;
+  const attach = button('kskc-link', 'Attach photo');
+  attach.onclick = () => photo.click();
+  photo.onchange = () => {
+    if (photo.files[0]?.size > 5 * 1024 * 1024) {
+      photo.value = '';
+      showNotice('Choose an image up to 5 MB.');
+    }
+    attach.textContent = photo.files.length ? 'Change photo' : 'Attach photo';
+    photoStatus.textContent = photo.files[0]?.name || '';
+    removePhoto.hidden = !photo.files.length;
+    updateControls();
+  };
+  const removePhoto = button('kskc-link', 'Remove photo');
+  removePhoto.hidden = true;
+  removePhoto.onclick = () => { photo.value = ''; photo.onchange(); };
+  const photoStatus = element('span', 'kskc-photo-status');
+  photoStatus.setAttribute('role', 'status');
+  const attachments = element('div', 'kskc-attachments');
+  attachments.append(photo, attach, removePhoto, photoStatus);
+  form.append(attachments, message, send);
 
   const honeypot = element('input', 'kskc-hp');
   honeypot.type = 'text';
@@ -256,6 +280,19 @@
         linkify(text, item.text);
         bubble.append(text);
       }
+      if (item.image) {
+        const url = new URL(item.image, location.href);
+        if (config.nonce) url.searchParams.set('_wpnonce', config.nonce);
+        const img = element('img', 'kskc-message-image');
+        img.alt = 'Photo attachment';
+        img.loading = 'lazy';
+        img.src = url.href;
+        const preview = link(url.href, '', 'kskc-image-link');
+        if (preview) {
+          preview.append(img);
+          bubble.append(preview);
+        }
+      }
       if (item.card) {
         const card = link(item.card.url, '', 'kskc-card');
         if (card) {
@@ -296,7 +333,7 @@
   }
 
   function updateControls() {
-    send.disabled = state.sending || !message.value.trim();
+    send.disabled = state.sending || (!message.value.trim() && !photo.files.length);
     questions.querySelectorAll('button').forEach(node => { node.disabled = state.sending; });
   }
 
@@ -329,9 +366,21 @@
     try {
       await waitBeforeSending();
       const pageContext = context();
-      const response = await api(path, {
+      const payload = {
         ...pageContext, ...data, ...details, hp: honeypot.value, t_open: Date.now() - state.openedAt, after: state.next || state.last
-      });
+      };
+      let body = payload;
+      if (data.image) {
+        body = new FormData();
+        for (const [key, value] of Object.entries(payload)) {
+          if (key === 'cart') {
+            for (const [field, entry] of Object.entries(value)) body.set('cart[' + field + ']', entry);
+          } else {
+            body.set(key, value);
+          }
+        }
+      }
+      const response = await api(path, body);
       adopt(response, true);
       state.needsContact = false;
       contactFields = null;
@@ -431,8 +480,10 @@
   form.onsubmit = event => {
     event.preventDefault();
     const draft = message.value;
-    if (!draft.trim()) return;
-    submit(!state.online && !state.conv ? '/offline' : '/send', { text: draft.trim() }, send, () => {
+    const image = photo.files[0];
+    if (!draft.trim() && !image) return;
+    submit(!state.online && !state.conv ? '/offline' : '/send', { text: draft.trim(), ...(image && { image }) }, send, () => {
+      if (image && photo.files[0] === image) removePhoto.onclick();
       if (message.value === draft) {
         message.value = '';
         resizeComposer();
