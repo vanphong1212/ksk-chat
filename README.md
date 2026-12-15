@@ -48,6 +48,12 @@ add_filter('kskchat_public_order_number', static function ($number, $order) {
 }, 10, 2);
 ```
 
+## Chat photos and data removal
+
+Visitors can attach one JPEG, PNG, or WebP image per message, up to 5 MB and 20 megapixels. WordPress scales the image to fit within 1280 × 1280 pixels and saves a compressed JPEG. Image processing requires a WordPress-compatible image editor and PHP OpenSSL. Images are encrypted in a dedicated directory and served only to the visitor authorized for the conversation or to WordPress inbox agents. Telegram receives a link to the Inbox when a visitor includes an image. Agents can send a photo with an optional caption from the Telegram topic for that conversation. The optimized copy appears in the website widget and WordPress Inbox.
+
+Deleting a conversation through retention cleanup or the WordPress privacy eraser also removes its images. **Deleting KSK Chat from WordPress permanently removes its conversation tables, stored images, and settings.** Deactivation alone keeps data. This cleanup covers data stored by the plugin on your WordPress site.
+
 ## Updates and releases
 
 A release ZIP includes the repository address used by the WordPress updater. Once installed, open **Dashboard → Updates → Check again** to check for a newer release.
@@ -59,6 +65,8 @@ For maintainers, keep the plugin header version and `KSKCHAT_VER` in `ksk-chat/k
 
 | Version | Changes |
 | --- | --- |
+| 0.5.4 | Added photo replies from Telegram to the website chat and WordPress Inbox. |
+| 0.5.3 | Added private photo attachments, image compression, and removal of stored chat data and images on uninstall. |
 | 0.5.2 | Added the installed version to Chat settings and kept same-page chat links in the current tab. |
 | 0.5.1 | Added `#ksk-chat` for buttons, menu links, and direct links that open the widget. |
 | 0.5.0 | Added guest contact collection with email or WhatsApp, agent contact links, and a lighter check when there are no new messages. |
