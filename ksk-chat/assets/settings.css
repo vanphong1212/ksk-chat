@@ -194,8 +194,6 @@
 .ksks-quick-create { display: flex; flex-wrap: wrap; gap: 8px; }
 .ksks-add { border-color: #e0c985; background: #fff8e5; }
 .ksks-date { max-width: 250px; }
-.ksks-danger { border-color: #efd0c8; background: #fffaf9; }
-.ksks-danger .ksks-toggle { color: var(--danger); }
 .ksks-diagnostics { display: grid; gap: 10px; }
 .ksks-diagnostics > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 8px; }
 .ksks-diagnostics code { overflow-wrap: anywhere; }
