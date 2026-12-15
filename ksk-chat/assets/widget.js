@@ -109,14 +109,23 @@
   photo.type = 'file';
   photo.accept = 'image/jpeg,image/png,image/webp';
   photo.hidden = true;
-  const attach = button('kskc-link', 'Attach photo');
+  const attach = button('kskc-attach');
+  const clip = element('span', 'kskc-paperclip');
+  clip.setAttribute('aria-hidden', 'true');
+  attach.append(clip);
+  function labelAttachment(label) {
+    attach.setAttribute('aria-label', label);
+    attach.title = label;
+  }
+  labelAttachment('Attach photo');
   attach.onclick = () => photo.click();
   photo.onchange = () => {
     if (photo.files[0]?.size > 5 * 1024 * 1024) {
       photo.value = '';
       showNotice('Choose an image up to 5 MB.');
     }
-    attach.textContent = photo.files.length ? 'Change photo' : 'Attach photo';
+    labelAttachment(photo.files.length ? 'Change photo' : 'Attach photo');
+    attachments.hidden = !photo.files.length;
     photoStatus.textContent = photo.files[0]?.name || '';
     removePhoto.hidden = !photo.files.length;
     updateControls();
@@ -127,8 +136,9 @@
   const photoStatus = element('span', 'kskc-photo-status');
   photoStatus.setAttribute('role', 'status');
   const attachments = element('div', 'kskc-attachments');
-  attachments.append(photo, attach, removePhoto, photoStatus);
-  form.append(attachments, message, send);
+  attachments.hidden = true;
+  attachments.append(photoStatus, removePhoto);
+  form.append(photo, attachments, attach, message, send);
 
   const honeypot = element('input', 'kskc-hp');
   honeypot.type = 'text';
@@ -241,7 +251,7 @@
     let cursor = 0;
     for (const match of text.matchAll(pattern)) {
       node.append(text.slice(cursor, match.index));
-      node.append(link(match[0], match[0]) || match[0]);
+      node.append(link(match[0], match[0], 'kskc-message-link') || match[0]);
       cursor = match.index + match[0].length;
     }
     node.append(text.slice(cursor));
@@ -333,6 +343,7 @@
   }
 
   function updateControls() {
+    attach.disabled = removePhoto.disabled = state.sending;
     send.disabled = state.sending || (!message.value.trim() && !photo.files.length);
     questions.querySelectorAll('button').forEach(node => { node.disabled = state.sending; });
   }
