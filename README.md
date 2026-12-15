@@ -65,6 +65,7 @@ For maintainers, keep the plugin header version and `KSKCHAT_VER` in `ksk-chat/k
 
 | Version | Changes |
 | --- | --- |
+| 0.5.8 | Matched the Inbox attachment button to the widget paperclip. |
 | 0.5.7 | Added photo attachments to the WordPress Inbox reply composer. |
 | 0.5.6 | Forwarded visitor photos directly to their Telegram topic and removed an empty card from Data & email. |
 | 0.5.5 | Moved photo attachment to a compact composer button and made message links visibly underlined. |
