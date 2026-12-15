@@ -50,10 +50,11 @@
     }
     Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
     const headers = { 'X-WP-Nonce': config.nonce, Accept: 'application/json' };
-    if (body) headers['Content-Type'] = 'application/json';
+    const multipart = body instanceof FormData;
+    if (body && !multipart) headers['Content-Type'] = 'application/json';
     const response = await fetch(url, {
       method: body ? 'POST' : 'GET', credentials: 'same-origin', headers,
-      body: body ? JSON.stringify(body) : undefined
+      body: multipart ? body : body ? JSON.stringify(body) : undefined
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.message || 'Unable to connect. Please try again.');
@@ -137,6 +138,37 @@
   reply.maxLength = 2000;
   reply.placeholder = 'Write a reply…';
   reply.setAttribute('aria-label', 'Reply text');
+  let selectedPhoto = null;
+  const photo = el('input');
+  photo.type = 'file';
+  photo.accept = 'image/jpeg,image/png,image/webp';
+  photo.hidden = true;
+  const attach = button('', 'kskca-button kskca-attach');
+  const clip = el('span', 'kskca-paperclip');
+  clip.setAttribute('aria-hidden', 'true');
+  attach.append(clip);
+  attach.onclick = () => photo.click();
+  photo.onchange = () => {
+    const file = photo.files[0];
+    photo.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      report('Choose an image up to 5 MB.');
+      return;
+    }
+    selectedPhoto = file;
+    report();
+    updateComposer();
+  };
+  const photoStatus = el('span', 'kskca-photo-name');
+  photoStatus.setAttribute('role', 'status');
+  const removePhoto = button('Remove photo');
+  removePhoto.onclick = () => { selectedPhoto = null; updateComposer(); };
+  const attachment = el('div', 'kskca-photo-selection');
+  attachment.hidden = true;
+  attachment.append(photoStatus, removePhoto);
+  const composer = el('div', 'kskca-composer');
+  composer.append(attach, reply);
   const tools = el('div', 'kskca-tools');
   const productSearch = el('input');
   productSearch.type = 'search';
@@ -148,7 +180,7 @@
   coupon.add(new Option('Coupon code', ''));
   const send = button('Send message', 'kskca-button kskca-primary', 'submit');
   tools.append(productSearch, coupon, send);
-  form.append(reply, results, tools);
+  form.append(photo, attachment, composer, results, tools);
   middle.append(header, thread, form);
 
   const right = el('aside', 'kskca-pane kskca-details');
@@ -344,7 +376,7 @@
 
   function saveDraft() {
     if (!state.current || form.hidden) return;
-    state.drafts.set(state.current, { text: reply.value, coupon: coupon.value, product: picked });
+    state.drafts.set(state.current, { text: reply.value, coupon: coupon.value, product: picked, photo: selectedPhoto });
   }
 
   function restoreDraft(id) {
@@ -352,6 +384,7 @@
     reply.value = draft?.text || '';
     coupon.value = draft?.coupon || '';
     picked = draft?.product || null;
+    selectedPhoto = draft?.photo || null;
     productSearch.value = '';
     showPicked();
     updateComposer();
@@ -446,7 +479,13 @@
   };
 
   function updateComposer() {
-    send.disabled = state.busy || !(reply.value.trim() || picked || coupon.value);
+    send.disabled = state.busy || !(reply.value.trim() || picked || coupon.value || selectedPhoto);
+    attach.disabled = removePhoto.disabled = state.busy;
+    const label = selectedPhoto ? 'Change photo' : 'Attach photo';
+    attach.setAttribute('aria-label', label);
+    attach.title = label;
+    attachment.hidden = !selectedPhoto;
+    photoStatus.textContent = selectedPhoto?.name || '';
     send.setAttribute('aria-busy', String(state.busy));
   }
   reply.oninput = coupon.onchange = updateComposer;
@@ -466,7 +505,15 @@
     updateComposer();
     report();
     try {
-      await api('/agent/conv/' + state.current + '/send', { text: draft.trim(), product_id: product?.id || 0, coupon: code });
+      const fields = { text: draft.trim(), product_id: product?.id || 0, coupon: code };
+      let body = fields;
+      if (selectedPhoto) {
+        body = new FormData();
+        for (const [key, value] of Object.entries(fields)) body.set(key, value);
+        body.set('image', selectedPhoto);
+      }
+      await api('/agent/conv/' + state.current + '/send', body);
+      selectedPhoto = null;
       if (reply.value === draft) reply.value = '';
       if (coupon.value === code) coupon.value = '';
       if (picked === product) { picked = null; showPicked(); }

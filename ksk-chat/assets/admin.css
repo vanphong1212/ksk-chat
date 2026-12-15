@@ -172,3 +172,28 @@
   .kskca-thread-head:has(.kskca-thread-title:empty) { display: flex; }
   .kskca-tools select { flex: 1 1 120px; }
 }
+
+.kskca-composer { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: end; gap: 8px; }
+.kskca .kskca-attach { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
+.kskca-photo-selection { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kskca-photo-name { min-width: 0; overflow-wrap: anywhere; }
+.kskca-paperclip {
+  width: 10px;
+  height: 19px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 7px;
+  transform: rotate(35deg);
+  position: relative;
+}
+.kskca-paperclip::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -2px;
+  width: 6px;
+  height: 15px;
+  border: 2px solid currentColor;
+  border-bottom-color: transparent;
+  border-radius: 6px;
+}
