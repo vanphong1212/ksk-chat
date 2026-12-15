@@ -16,7 +16,7 @@ final class KSKChat_Privacy {
         add_action('admin_init', static function () {
             if (function_exists('wp_add_privacy_policy_content')) {
                 wp_add_privacy_policy_content('KSK Chat', wp_kses_post(
-                    '<p>When you start a live chat, we store your messages, the page or product you were viewing and, if you give it or are logged in, your name and contact details (email or WhatsApp). '
+                    '<p>When you start a live chat, we store your messages, photo attachments, the page or product you were viewing and, if you give it or are logged in, your name and contact details (email or WhatsApp). '
                     . 'A functional cookie (<code>ksk_chat</code>) is set only after you open the chat, so we can show your conversation again. '
                     . 'Conversation retention is configured by the site administrator. '
                     . 'If enabled, chat messages and contact details are forwarded to our support team through Telegram. You can ask us to export or delete your chat data.</p>'

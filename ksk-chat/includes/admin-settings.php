@@ -192,9 +192,9 @@ $preview_url = home_url('/');
                                 <input name="retention_known_days" type="number" min="30" step="1" required value="<?php echo (int) $s['retention_known_days']; ?>">
                             </label>
                         </div>
+                        <p class="ksks-hint">Deleting KSK Chat removes its conversations, photos, and settings from this site.</p>
                     </div>
                     <div class="ksks-card ksks-danger">
-                        <label class="ksks-toggle"><input type="checkbox" name="delete_on_uninstall" value="1" <?php checked($s['delete_on_uninstall']); ?>><span>Delete data on uninstall<small>Delete all conversations when KSK Chat is uninstalled from WordPress.</small></span></label>
                     </div>
                 </section>
             </form>

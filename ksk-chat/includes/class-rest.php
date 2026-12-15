@@ -15,6 +15,7 @@ final class KSKChat_Rest {
     public static function init(): void {
         add_action('rest_api_init', [__CLASS__, 'routes']);
         // Không để WP trả CORS cho namespace này; không cache.
+        add_filter('rest_pre_serve_request', [__CLASS__, 'serve_image'], 10, 4);
         add_filter('rest_post_dispatch', [__CLASS__, 'headers'], 10, 3);
     }
 
@@ -31,6 +32,11 @@ final class KSKChat_Rest {
         $agent = ['permission_callback' => [__CLASS__, 'is_agent']];
         register_rest_route(self::NS, '/order/request', ['methods' => 'POST', 'callback' => ['KSKChat_Order_Lookup', 'request']] + $pub);
         register_rest_route(self::NS, '/order/verify', ['methods' => 'POST', 'callback' => ['KSKChat_Order_Lookup', 'verify']] + $pub);
+        register_rest_route(self::NS, '/image/(?P<conv>\d+)/(?P<image>[a-f0-9]{32})', [
+            'methods' => 'GET',
+            'permission_callback' => [__CLASS__, 'image_access'],
+            'callback' => [__CLASS__, 'image'],
+        ]);
         register_rest_route(self::NS, '/session', ['methods' => 'POST', 'callback' => [__CLASS__, 'session']] + $pub);
         register_rest_route(self::NS, '/send', ['methods' => 'POST', 'callback' => [__CLASS__, 'send']] + $pub);
         register_rest_route(self::NS, '/messages', ['methods' => 'GET', 'callback' => [__CLASS__, 'messages']] + $pub);
@@ -45,6 +51,48 @@ final class KSKChat_Rest {
     }
 
     /* ================= quyền ================= */
+
+    public static function image_access(WP_REST_Request $r): bool {
+        if (self::is_agent()) {
+            return true;
+        }
+        if (!KSKChat_Settings::visitor_access(KSKChat_Settings::get('mode'))) {
+            return false;
+        }
+        $conv = self::my_conv();
+        return $conv && (int) $conv['id'] === (int) $r['conv'];
+    }
+
+    public static function image(WP_REST_Request $r) {
+        $bytes = KSKChat_Images::read((int) $r['conv'], $r['image']);
+        return $bytes === false ? new WP_Error('kskchat_image_missing', 'Image not found.', ['status' => 404])
+            : new WP_REST_Response($bytes, 200, ['Content-Type' => 'image/jpeg', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    public static function serve_image($served, $result, $r, $server): bool {
+        if (!$served && str_starts_with($r->get_route(), '/' . self::NS . '/image/')
+            && $result->get_status() === 200 && ($result->get_headers()['Content-Type'] ?? '') === 'image/jpeg') {
+            echo $result->get_data();
+            return true;
+        }
+        return $served;
+    }
+
+    private static function add_visitor_message(WP_REST_Request $r, int $cid, string $text, array $meta) {
+        $file = $r->get_file_params()['image'] ?? null;
+        if ($file !== null) {
+            $image = KSKChat_Images::save($cid, $file);
+            if (is_wp_error($image)) {
+                return $image;
+            }
+            $meta['image'] = $image;
+        }
+        $id = KSKChat_Store::add_msg($cid, 'visitor', $text ?: 'Photo attachment', $meta);
+        if (!$id && isset($image)) {
+            KSKChat_Images::remove($cid, $image);
+        }
+        return $id ?: self::save_error();
+    }
 
     public static function same_origin(WP_REST_Request $r) {
         $mode = KSKChat_Settings::get('mode');
@@ -122,7 +170,9 @@ final class KSKChat_Rest {
             $out[] = [
                 'id' => (int) $m['id'], 'from' => $m['sender'],
                 'name' => $m['sender'] === 'agent' ? ($m['agent_alias'] ?: KSKChat_Settings::get('agent_alias')) : null,
-                'text' => $m['body'], 'card' => $meta['card'] ?? null, 'coupon' => $meta['coupon'] ?? null,
+                'text' => $m['body'],
+                'image' => isset($meta['image']) ? rest_url(self::NS . '/image/' . (int) $m['conv_id'] . '/' . $meta['image']) : null,
+                'card' => $meta['card'] ?? null, 'coupon' => $meta['coupon'] ?? null,
                 'src' => $meta['src'] ?? null, 'ctx' => $for_visitor ? null : ($meta['ctx'] ?? null),
                 'at' => mysql2date('c', $m['created_at'] . ' +0000', false),
             ];
@@ -223,7 +273,7 @@ final class KSKChat_Rest {
         $qi = $r->get_param('quick');
         $quick = ($qi !== null && $qi !== '' && isset($s['quick'][(int) $qi])) ? $s['quick'][(int) $qi] : null;
         $body = $quick ? $quick['q'] : self::clean((string) $r->get_param('text'));
-        if ($body === '') {
+        if ($body === '' && empty($r->get_file_params()['image'])) {
             return new WP_Error('kskchat_empty', 'Message is empty.', ['status' => 400]);
         }
         if (preg_match_all('~https?://~i', $body) > 1) {
@@ -257,9 +307,9 @@ final class KSKChat_Rest {
             return self::save_error();
         }
         $cid = (int) $conv['id'];
-        $mid = KSKChat_Store::add_msg($cid, 'visitor', $body, ['ctx' => $ctx]);
-        if (!$mid) {
-            return self::save_error();
+        $mid = self::add_visitor_message($r, $cid, $body, ['ctx' => $ctx]);
+        if (is_wp_error($mid)) {
+            return $mid;
         }
         if ($quick) { // trả lời mẫu NGUYÊN VĂN theo trang chính sách, kèm link nguồn
             $meta = !empty($quick['src']) ? ['src' => home_url($quick['src'])] : [];
@@ -291,7 +341,7 @@ final class KSKChat_Rest {
             return $t;
         }
         $text = self::clean((string) $r->get_param('text'));
-        if ($text === '') {
+        if ($text === '' && empty($r->get_file_params()['image'])) {
             return new WP_Error('kskchat_form', 'Please enter a message.', ['status' => 400]);
         }
         if (!KSKChat_Limit::hit('offline:' . KSKChat_Limit::ip_hash(), 3, HOUR_IN_SECONDS)) {
@@ -316,9 +366,9 @@ final class KSKChat_Rest {
         if (!$cid) {
             return self::save_error();
         }
-        $mid = KSKChat_Store::add_msg($cid, 'visitor', $text, ['ctx' => $ctx, 'offline' => true]);
-        if (!$mid) {
-            return self::save_error();
+        $mid = self::add_visitor_message($r, $cid, $text, ['ctx' => $ctx, 'offline' => true]);
+        if (is_wp_error($mid)) {
+            return $mid;
         }
         // Email xác nhận cho khách (không lặp lại nội dung để tránh bị lợi dụng gửi spam).
         $email = $details['email'] ?? $conv['email'] ?? ($uid ? (get_userdata($uid)->user_email ?? '') : '');

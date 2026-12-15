@@ -138,7 +138,7 @@ final class KSKChat_Store {
     public static function msgs_after(int $conv, int $after = 0, int $limit = 100): array {
         global $wpdb;
         return $wpdb->get_results($wpdb->prepare(
-            'SELECT id, sender, agent_alias, body, meta, created_at FROM ' . self::t('messages') . ' WHERE conv_id=%d AND id>%d ORDER BY id ASC LIMIT %d',
+            'SELECT id, conv_id, sender, agent_alias, body, meta, created_at FROM ' . self::t('messages') . ' WHERE conv_id=%d AND id>%d ORDER BY id ASC LIMIT %d',
             $conv, $after, $limit
         ), ARRAY_A);
     }
@@ -179,7 +179,13 @@ final class KSKChat_Store {
         }
         $in = implode(',', array_map('intval', $ids));
         $wpdb->query('DELETE FROM ' . self::t('messages') . " WHERE conv_id IN ($in)");
-        return (int) $wpdb->query('DELETE FROM ' . self::t('conversations') . " WHERE id IN ($in)");
+        $deleted = $wpdb->query('DELETE FROM ' . self::t('conversations') . " WHERE id IN ($in)");
+        if ($deleted !== false) {
+            foreach ($ids as $id) {
+                KSKChat_Images::delete_conversation((int) $id);
+            }
+        }
+        return (int) $deleted;
     }
 
     public static function convs_by_email(string $email): array {

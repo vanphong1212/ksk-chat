@@ -25,7 +25,6 @@ final class KSKChat_Settings {
             'retention_known_days' => 365,
             'notify_email_after_min' => 10,      // email support@ nếu tin chưa đọc sau X phút
             'notify_email'    => get_option('admin_email'),
-            'delete_on_uninstall' => false,
             'quick' => [],
             'quick_verified' => '',
         ];

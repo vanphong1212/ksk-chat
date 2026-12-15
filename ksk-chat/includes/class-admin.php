@@ -188,7 +188,6 @@ final class KSKChat_Admin {
         KSKChat_Settings::update([
             'mode' => $mode, 'timezone' => $timezone, 'hours' => $hours,
             'force_offline' => !empty($p['force_offline']), 'preload_idle' => !empty($p['preload_idle']),
-            'delete_on_uninstall' => !empty($p['delete_on_uninstall']),
             'exclude_paths' => $paths($p['exclude_paths'] ?? ''), 'static_only_paths' => $paths($p['static_only_paths'] ?? ''),
             'agent_alias' => sanitize_text_field($p['agent_alias'] ?? '') ?: KSKChat_Settings::defaults()['agent_alias'],
             'greeting' => sanitize_textarea_field($p['greeting'] ?? ''),

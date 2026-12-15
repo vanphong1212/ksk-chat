@@ -116,6 +116,10 @@ final class KSKChat_Telegram {
         }
         $prefix = ['visitor' => '👤 ', 'agent' => '↪ (WP) ', 'bot' => '🤖 ', 'system' => 'ℹ️ '][$sender] ?? '';
         $text = $prefix . $body;
+        if (!empty($meta['image'])) {
+            $text = "Photo attachment in WordPress Inbox: " . admin_url('admin.php?page=ksk-chat&conv=' . $conv)
+                . "\n" . $text;
+        }
         if (!empty($meta['ctx']['product']['name'])) {
             $text .= "\n— viewing: " . $meta['ctx']['product']['name'];
         }
@@ -140,6 +144,73 @@ final class KSKChat_Telegram {
         return self::enabled() && hash_equals(self::config()['secret'], (string) $r->get_header('x_telegram_bot_api_secret_token'));
     }
 
+    private static function receive_photo(int $conversation, array $message): bool {
+        $message_id = (int) ($message['message_id'] ?? 0);
+        if (!$message_id) {
+            return false;
+        }
+        global $wpdb;
+        $table = KSKChat_Store::t('messages');
+        $marker = hash('sha256', self::config()['chat'] . ':' . $message_id);
+        $seen = $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM $table WHERE conv_id=%d AND meta LIKE %s LIMIT 1",
+            $conversation, '%' . $wpdb->esc_like('"telegram_photo":"' . $marker . '"') . '%'
+        ));
+        if ($seen) {
+            return true;
+        }
+
+        $file_id = '';
+        $best = 0;
+        foreach ($message['photo'] as $photo) {
+            if (!is_array($photo) || empty($photo['file_id']) || (int) ($photo['file_size'] ?? 0) > 5 * MB_IN_BYTES) {
+                continue;
+            }
+            $pixels = (int) ($photo['width'] ?? 0) * (int) ($photo['height'] ?? 0);
+            if ($pixels > $best && $pixels <= 20000000) {
+                $best = $pixels;
+                $file_id = $photo['file_id'];
+            }
+        }
+        if (!$file_id) {
+            return false;
+        }
+        $file = self::call('getFile', ['file_id' => $file_id]);
+        $path = is_array($file) ? ($file['file_path'] ?? '') : '';
+        if (!preg_match('~^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*/[A-Za-z0-9_-]+\.[A-Za-z0-9]+$~D', $path)) {
+            return false;
+        }
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+        $temp = wp_tempnam('kskchat-telegram-photo');
+        if (!$temp) {
+            return false;
+        }
+        try {
+            $download = wp_remote_get('https://api.telegram.org/file/bot' . self::config()['token'] . '/' . $path, [
+                'timeout' => 8, 'redirection' => 0, 'stream' => true, 'filename' => $temp,
+                'limit_response_size' => 5 * MB_IN_BYTES + 1,
+            ]);
+            if (is_wp_error($download) || wp_remote_retrieve_response_code($download) !== 200) {
+                return false;
+            }
+            $image = KSKChat_Images::save_local($conversation, $temp);
+            if (is_wp_error($image)) {
+                return false;
+            }
+            $caption = mb_substr(wp_check_invalid_utf8(trim((string) ($message['caption'] ?? ''))), 0, 2000);
+            $id = KSKChat_Store::add_msg($conversation, 'agent', $caption !== '' ? $caption : 'Photo attachment',
+                ['from_tg' => true, 'image' => $image, 'telegram_photo' => $marker], KSKChat_Settings::get('agent_alias'));
+            if (!$id) {
+                KSKChat_Images::remove($conversation, $image);
+                return false;
+            }
+            KSKChat_Store::mark_read_by_agent($conversation);
+            return true;
+        } finally {
+            wp_delete_file($temp);
+        }
+    }
+
     public static function webhook(WP_REST_Request $r) {
         $u = $r->get_json_params();
         $m = $u['message'] ?? null;
@@ -160,6 +231,12 @@ final class KSKChat_Telegram {
         if (!$cid) {
             return ['ok' => true];
         }
+        if (!empty($m['photo']) && is_array($m['photo'])) {
+            if (!self::receive_photo($cid, $m)) {
+                self::send_to_topic((int) $m['message_thread_id'], 'Could not deliver this photo to the visitor. Try sending a smaller photo.');
+            }
+            return ['ok' => true];
+        }
         $text = trim((string) ($m['text'] ?? ''));
         if ($text === '/close' || $text === '/open') {
             $st = $text === '/close' ? 'closed' : 'open';
@@ -169,7 +246,7 @@ final class KSKChat_Telegram {
             return ['ok' => true];
         }
         if ($text === '' || ($text[0] === '/' && strpos($text, '/coupon') !== 0)) {
-            return ['ok' => true]; // bỏ qua ảnh/sticker/lệnh khác (bản đầu không gửi ảnh)
+            return ['ok' => true];
         }
         $meta = ['from_tg' => true];
         $code = '';
